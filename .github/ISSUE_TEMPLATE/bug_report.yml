@@ -1,0 +1,22 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Include what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+  - type: dropdown
+    attributes:
+      label: Environment
+      options: [demo, prod]
+  - type: textarea
+    attributes:
+      label: Logs
+      description: Relevant log output. **Remove API keys and account details first.**
+      render: text

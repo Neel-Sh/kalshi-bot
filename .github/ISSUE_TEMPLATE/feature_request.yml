@@ -1,0 +1,12 @@
+name: Feature request
+description: Suggest an idea or a new strategy
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Why is it useful?

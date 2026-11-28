@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalshi Bot</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --canvas: #fafafa; --surface: #ffffff; --raised: #f4f4f5; --ink: #171717; --ink2: #525252; --ink3: #737373;
+    --line: rgba(23, 23, 23, 0.08); --accent: #b8450f; --good: #15803d; --bad: #c62828;
+    --deck: #171717; --deck-raised: #232325; --deck-ink: #ededed; --deck-ink2: #a1a1a6; --deck-line: rgba(237, 237, 237, 0.08);
+    --deck-accent: #f08a4b; --deck-good: #4cc38a; --deck-bad: #f0787b; --bar-bg: rgba(250, 250, 250, 0.8);
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: #141415; --surface: #19191b; --raised: #232325; --ink: #ededed; --ink2: #a1a1a6; --ink3: #85858b;
+      --line: rgba(237, 237, 237, 0.08); --accent: #f08a4b; --good: #4cc38a; --bad: #f0787b;
+      --deck: #19191b; --bar-bg: rgba(20, 20, 21, 0.8);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); overflow-x: hidden;
+         font: 400 0.9375rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .num { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--bar-bg);
+         -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
+  .bar-in { max-width: 1120px; margin: 0 auto; padding: 12px 24px; min-height: 64px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .brand { font-size: 1rem; font-weight: 500; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: 6px;
+          border: 1px solid var(--line); color: var(--ink2); font-size: 0.8125rem; white-space: nowrap; }
+  .chip.live { background: var(--bad); border-color: transparent; color: #fff; font-weight: 500; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); flex: none; }
+  .dot.on { background: var(--good); }
+  .dot.wait { background: var(--accent); }
+  .grow { flex: 1 1 0; min-width: 0; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 500; height: 36px; padding: 0 16px; border-radius: 8px; cursor: pointer;
+           border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+           transition: transform 120ms var(--ease), background-color 120ms var(--ease), opacity 120ms var(--ease); }
+  button:hover:not(:disabled) { background: var(--raised); }
+  button:active:not(:disabled) { transform: scale(0.98); }
+  button.primary, button.primary:hover:not(:disabled) { background: var(--ink); color: var(--canvas); border-color: transparent; }
+  button.danger, button.danger:hover:not(:disabled) { background: var(--bad); color: #fff; border-color: transparent; }
+  button.quiet { background: transparent; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .livebanner { background: var(--bad); color: #fff; text-align: center; padding: 8px 16px; font-weight: 500; }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 64px; display: grid; gap: 16px; }
+  .alert { background: var(--surface); border: 1px solid var(--bad); padding: 12px 16px; border-radius: 12px; }
+  .alert b { display: block; font-weight: 500; color: var(--bad); }
+
+  /* summary */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .card, .tier, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; min-width: 0; }
+  .label { color: var(--ink2); font-size: 0.875rem; }
+  .balance { font-size: clamp(2.75rem, 8vw, 4rem); line-height: 1.05; letter-spacing: -0.03em; font-weight: 500; margin: 8px 0; }
+  .balance .c { color: var(--ink3); }
+  .delta { color: var(--ink2); font-size: 0.875rem; }
+  .delta b { font-weight: 500; }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  .now { margin-top: 20px; padding: 12px 16px; background: var(--raised); border-radius: 8px; display: flex; gap: 12px; align-items: flex-start; }
+  .now .dot { margin-top: 8px; }
+  .now p { margin: 0; }
+  .now small { display: block; color: var(--ink2); font-size: 0.8125rem; }
+  .spark { margin-top: 20px; color: var(--ink2); }
+  .spark svg { display: block; width: 100%; height: 56px; }
+  .spark .cap { color: var(--ink3); font: 0.75rem/1rem var(--mono); display: flex; justify-content: space-between; margin-top: 8px; }
+  .mini { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+  .mini .card { padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 120px; }
+  .mini .wide { grid-column: 1 / -1; }
+  .big { font-size: 1.75rem; line-height: 1.15; font-weight: 500; margin-top: 12px; }
+  .big small { font-size: 0.875rem; color: var(--ink3); font-weight: 400; }
+  .sub { color: var(--ink2); font-size: 0.8125rem; margin-top: 4px; }
+  .meter { height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; margin-top: 12px; }
+  .meter i { display: block; height: 100%; background: var(--ink); transform-origin: left; transform: scaleX(var(--v, 0)); transition: transform 320ms var(--ease); }
+
+  /* tiers */
+  .tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .tier h2 { margin: 0; font-size: 1rem; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .tier h2 i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink3); flex: none; }
+  .tier.high h2 i { background: var(--accent); border-color: var(--accent); }
+  .tier .what { margin: 4px 0 0; font-size: 0.875rem; color: var(--ink2); max-width: 46ch; }
+  .tier .big { margin-top: 20px; }
+  .tier.high .meter i { background: var(--accent); }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; border-top: 1px solid var(--line); }
+  .facts div { padding: 12px 12px 0 0; min-width: 0; }
+  .facts div + div { padding-left: 12px; border-left: 1px solid var(--line); }
+  .facts b { display: block; font-size: 1.125rem; font-weight: 500; }
+  .facts span { font-size: 0.75rem; color: var(--ink2); }
+
+  /* bets */
+  .deck { background: var(--deck); color: var(--deck-ink); border: 1px solid var(--line); border-radius: 16px; padding: 24px 8px 8px; }
+  .deck-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 0 16px 16px; }
+  .deck-head h2 { margin: 0; font-size: 1rem; font-weight: 500; flex: 1 1 auto; }
+  .deck-head p { margin: 0; flex: 1 1 100%; color: var(--deck-ink2); font-size: 0.8125rem; }
+  .seg { display: inline-flex; gap: 2px; background: var(--deck-raised); border-radius: 8px; padding: 2px; }
+  .seg button, .seg button:hover:not(:disabled) { background: transparent; color: var(--deck-ink2); border: 0; height: 32px; padding: 0 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 400; }
+  .seg button[aria-pressed="true"], .seg button[aria-pressed="true"]:hover { background: var(--deck-ink); color: var(--deck); font-weight: 500; }
+  .seg button:focus-visible { outline: 2px solid var(--deck-ink); outline-offset: 2px; }
+  .group { padding: 16px 16px 4px; color: var(--deck-ink2); font-size: 0.8125rem; }
+  .row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--deck-line); }
+  .group + .row { border-top: 0; }
+  .ico { width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; font: 500 0.8125rem var(--mono); background: var(--deck-raised); color: var(--deck-ink2); }
+  .ico.high { color: var(--deck-accent); }
+  .row .t { font-weight: 500; overflow-wrap: anywhere; }
+  .row .s { color: var(--deck-ink2); font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .row .s code { font: 0.6875rem/1rem var(--mono); color: var(--deck-ink2); opacity: 0.7; }
+  .row .r { text-align: right; white-space: nowrap; }
+  .row .r b { display: block; font-weight: 500; }
+  .row .r span { color: var(--deck-ink2); font: 0.75rem/1.25rem var(--mono); }
+  .deck .up { color: var(--deck-good); } .deck .down { color: var(--deck-bad); }
+  .empty { padding: 24px 16px 28px; color: var(--deck-ink2); }
+  .more, .more:hover:not(:disabled) { display: block; width: calc(100% - 16px); margin: 8px; background: var(--deck-raised); color: var(--deck-ink); border: 0; }
+
+  /* plain sections */
+  .panel h2 { margin: 0; font-size: 1rem; font-weight: 500; }
+  .panel > p.lead { margin: 4px 0 16px; color: var(--ink2); font-size: 0.875rem; max-width: 72ch; }
+  .score { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 16px 0 0; margin-top: 16px; border-top: 1px solid var(--line); align-items: center; }
+  .score .name { font-weight: 500; }
+  .score .verdict { font-size: 0.8125rem; }
+  .duel { grid-column: 1 / -1; display: grid; gap: 8px; margin-top: 8px; }
+  .duel div { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 3.5rem; gap: 12px; align-items: center; font-size: 0.8125rem; color: var(--ink2); }
+  .duel .track { height: 4px; background: var(--raised); border-radius: 2px; overflow: hidden; }
+  .duel .track i { display: block; height: 100%; background: var(--ink3); }
+  .duel .win .track i { background: var(--ink); }
+  .duel b { text-align: right; color: var(--ink); font: 500 0.8125rem var(--mono); }
+  .muted { color: var(--ink2); font-size: 0.875rem; }
+  .al { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--line); align-items: baseline; }
+  .al .name { font-weight: 500; }
+  .al .name small { font-weight: 400; color: var(--ink2); font-size: 0.8125rem; }
+  .al .status { font-size: 0.8125rem; color: var(--ink2); text-align: right; }
+  .al .meter, .al .meta { grid-column: 1 / -1; }
+  .al .meter { margin-top: 8px; }
+  .al.off .meter i { background: var(--ink3); }
+  .al .meta { display: flex; flex-wrap: wrap; gap: 0 16px; justify-content: space-between; margin-top: 4px; }
+  .fq { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--line); align-items: baseline; }
+  .fq .name { font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .fq .name i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink3); flex: none; }
+  .fq.hot .name i { background: var(--accent); border-color: var(--accent); }
+  .fq .verdict { font-size: 0.8125rem; color: var(--ink2); }
+  .fq .meta { grid-column: 1 / -1; }
+  .fq .moves { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px; }
+  .fq .moves div { padding-right: 12px; min-width: 0; }
+  .fq .moves div + div { padding-left: 12px; border-left: 1px solid var(--line); }
+  .fq .moves b { display: block; font: 500 1.125rem/1.5rem var(--mono); }
+  .fq .moves b.na { color: var(--ink3); font-weight: 400; }
+  .fq .moves span { font-size: 0.75rem; color: var(--ink2); }
+  @media (max-width: 760px) {
+    .fq .moves { grid-template-columns: 1fr 1fr; row-gap: 12px; }
+    .fq .moves div:nth-child(3) { padding-left: 0; border-left: 0; }
+  }
+
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+  summary { list-style: none; cursor: pointer; padding: 16px 20px; font-weight: 500; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; border-radius: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ""; margin-left: auto; align-self: center; width: 8px; height: 8px; border-right: 1.5px solid var(--ink3); border-bottom: 1.5px solid var(--ink3);
+                   transform: rotate(45deg); transition: transform 160ms var(--ease); flex: none; }
+  details[open] summary::after { transform: rotate(-135deg); }
+  summary small { color: var(--ink2); font-weight: 400; font-size: 0.8125rem; }
+  .inside { padding: 0 20px 20px; }
+  .scroll { overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--ink2); font-weight: 400; font-size: 0.75rem; }
+  td b { font-weight: 500; }
+  td.n, th.n { text-align: right; padding-right: 0; padding-left: 12px; }
+  tr:last-child td { border-bottom: 0; }
+  h3 { font-size: 0.875rem; font-weight: 500; margin: 20px 0 8px; }
+  pre { margin: 0; font: 0.75rem/1.25rem var(--mono); max-height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink2); }
+  dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; margin: 0; font-size: 0.875rem; }
+  dt { color: var(--ink2); } dd { margin: 0; font-weight: 500; text-align: right; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  footer { color: var(--ink3); font-size: 0.75rem; text-align: center; padding-top: 8px; }
+
+  @media (max-width: 760px) {
+    .bar-in { padding: 12px 16px; } main { padding: 16px 16px 48px; }
+    .hero, .tiers { grid-template-columns: 1fr; }
+    .card, .tier, .panel { padding: 20px; }
+    .actions { width: 100%; } .actions button { flex: 1 1 0; height: 40px; }
+    .row { grid-template-columns: 36px minmax(0, 1fr); gap: 4px 12px; padding: 12px; align-items: start; }
+    .row .r { grid-column: 2; text-align: left; white-space: normal; display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; margin-top: 4px; }
+    .row .r b { display: inline; }
+    .deck-head { padding: 0 12px 12px; } .group { padding-inline: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } button:active:not(:disabled) { transform: none; } }
+  @media (prefers-reduced-transparency: reduce) { .bar { background: var(--canvas); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+</style>
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <span class="brand">Kalshi Bot</span>
+  <span id="mode" class="chip">…</span>
+  <span id="run" class="chip"><i class="dot"></i><span>Loading</span></span>
+  <span class="grow"></span>
+  <div class="actions">
+    <button id="pause" class="quiet" title="Stop opening new bets; keep tracking the open ones">Pause</button>
+    <button id="stop" title="Stop the bot and cancel bets that have not filled">Stop</button>
+    <button id="start" class="primary">Start</button>
+  </div>
+</div></div>
+<div id="livebanner" class="livebanner" hidden>LIVE — this is real money on your Kalshi account</div>
+
+<main>
+  <div id="alert" class="alert" role="status" hidden></div>
+
+  <div class="hero">
+    <div class="card">
+      <div class="label" id="balLabel">Account value</div>
+      <div class="balance num" id="balance">$—</div>
+      <div class="delta" id="delta"></div>
+      <div class="now"><i class="dot" id="nowDot"></i><p><span id="nowText">Connecting…</span><small id="nowSub"></small></p></div>
+      <div class="spark" id="spark" hidden></div>
+    </div>
+    <div class="mini">
+      <div class="card"><div class="label">Free to use</div><div><div class="big num" id="cash">—</div><div class="sub">cash not tied up in bets</div></div></div>
+      <div class="card"><div class="label">Results so far</div><div><div class="big num" id="record">—</div><div class="sub" id="recordSub"></div></div></div>
+      <div class="card wide"><div class="label">Money at risk right now</div>
+        <div><div class="big num" id="risk">—</div><div class="meter" aria-hidden="true"><i id="riskBar"></i></div>
+        <div class="sub" id="riskSub"></div></div></div>
+    </div>
+  </div>
+
+  <div class="tiers">
+    <div class="tier low" id="tier-low"></div>
+    <div class="tier high" id="tier-high"></div>
+  </div>
+
+  <div class="panel" id="allocPanel" hidden>
+    <h2>Where the money goes</h2>
+    <p class="lead">The bot bets on several kinds of markets and splits its risk budget between them by measured results. Money shifts toward what is working and away from what is not.</p>
+    <div id="alloc"></div>
+  </div>
+
+  <div class="deck">
+    <div class="deck-head">
+      <h2>Your bets</h2>
+      <div class="seg" role="group" aria-label="Filter by risk">
+        <button data-f="all" aria-pressed="true">All</button><button data-f="low" aria-pressed="false">Low risk</button><button data-f="high" aria-pressed="false">High risk</button>
+      </div>
+      <p>Every contract pays $1 if the bet is right and $0 if it is wrong. Buying at 95¢ risks 95¢ to make 5¢.</p>
+    </div>
+    <div id="bets"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Is the bot's own forecast any good?</h2>
+    <p class="lead">For every market it watches, the bot writes down its own probability next to the market's price, then scores both once the result is known. A lower score means closer to the truth. Money only follows a forecast that beats the market.</p>
+    <div id="calib"></div>
+  </div>
+
+  <div class="panel">
+    <h2>After an offer is accepted, does the price move for us or against us?</h2>
+    <p class="lead">A plus means the price moved our way after the bot bought. A minus means it was picked off: someone sold to it just before the price dropped. This shows whether the strategy works within days, long before win and loss totals mean anything.</p>
+    <div id="fills"></div>
+  </div>
+
+  <details id="d-ideas"><summary>What it's considering <small id="ideasN"></small></summary><div class="inside">
+    <p class="muted" style="margin-top:0">Bets the bot would place if it had room in its budget. Seeing none is normal; it waits.</p>
+    <div class="scroll" id="ideas"></div>
+  </div></details>
+
+  <details id="d-watch"><summary>What it's watching <small>weather forecasts and 15-minute crypto</small></summary><div class="inside">
+    <h3 style="margin-top:0">Daily high temperature</h3><div class="scroll" id="weather"></div>
+    <h3>Crypto, next 15 minutes <small class="muted" id="cryptoSub"></small></h3><div class="scroll" id="crypto"></div>
+    <div class="tools"><button id="scan">Refresh without betting</button></div>
+  </div></details>
+
+  <details id="d-log"><summary>Activity log <small>the bot's own notes, newest last</small></summary><div class="inside"><pre id="logs"></pre></div></details>
+
+  <details id="d-set"><summary>Safety limits <small>set in the .env file</small></summary><div class="inside">
+    <dl id="settings"></dl>
+    <div class="tools"><button id="reset" hidden>Reset practice account to starting cash</button></div>
+  </div></details>
+
+  <footer id="foot"></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const N = x => Number.isFinite(+x) ? +x : 0;
+const usd = (x, sign) => { x = N(x); return (x < 0 ? "−" : sign && x > 0 ? "+" : "") + "$" + Math.abs(x).toFixed(2); };
+const cents = x => { const c = N(x) * 100; return (Math.abs(c - Math.round(c)) < 0.05 ? Math.round(c) : c.toFixed(1)) + "¢"; };
+const pct = x => Math.round(N(x) * 100) + "%";
+const qty = x => { x = N(x); return Number.isInteger(x) ? String(x) : x.toFixed(2); };
+const cls = x => N(x) > 0 ? "up" : N(x) < 0 ? "down" : "";
+const put = (id, html) => { const el = $(id); if (el && el.__h !== html) { el.innerHTML = html; el.__h = html; } };
+let filter = "all", showAll = false, last = null;
+
+const CITY = {KXHIGHNY:"New York",KXHIGHCHI:"Chicago",KXHIGHMIA:"Miami",KXHIGHAUS:"Austin",KXHIGHLAX:"Los Angeles",KXHIGHDEN:"Denver",
+  KXHIGHPHIL:"Philadelphia",KXHIGHTSEA:"Seattle",KXHIGHTDC:"Washington DC",KXHIGHTHOU:"Houston",KXHIGHTBOS:"Boston",KXHIGHTATL:"Atlanta",
+  KXHIGHTLV:"Las Vegas",KXHIGHTMIN:"Minneapolis",KXHIGHTNOLA:"New Orleans",KXHIGHTOKC:"Oklahoma City",
+  KXLOWTNYC:"New York",KXLOWTMIA:"Miami",KXLOWTAUS:"Austin",KXLOWTLAX:"Los Angeles",KXLOWTDEN:"Denver",KXLOWTPHIL:"Philadelphia"};
+const MON = {JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
+const MONS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+const CAT = {weather: ["Weather", "daily temperatures", "Wx"], financials: ["Stocks & currencies", "S&P 500, Nasdaq, FX", "Mkt"],
+  economics: ["Gas prices & travel", "", "Eco"], commodities: ["Oil, gold & gas", "", "Cmd"],
+  crypto: ["Crypto price levels", "hourly/daily", "Cry"], crypto15m: ["Crypto 15-minute", "fast", "15m"]};
+const catOf = r => r.category || (r.strategy === "crypto15m" ? "crypto15m" : r.strategy === "weather" ? "weather" : /^KX[A-Z]+15M-/.test(r.ticker || "") ? "crypto15m" : /^KX(HIGH|LOW)/.test(r.ticker || "") ? "weather" : null);
+const catName = r => { const c = catOf(r); return c ? (CAT[c] ? CAT[c][0] : c) : ""; };
+const nice = v => { const x = +String(v).replace(/,/g, ""); if (!Number.isFinite(x)) return String(v);
+  const r = Math.abs(x - Math.round(x)) < 0.002 ? Math.round(x) : x; return r.toLocaleString(undefined, {maximumFractionDigits: Math.abs(r) < 10 ? 4 : 2}); };
+
+/* Markets other than temperature and 15-minute crypto: built from the note, title and strike. */
+function describeOther(o, parts, side) {
+  const title = String(o.title || "").replace(/\*\*/g, ""), cat = catOf(o), yes = side === "yes";
+  const subject = String(o.note || "").split(":")[0].replace(/\s+(above\/below|range)$/i, "").trim() || title || String(o.ticker || "");
+  const d = /^(\d{2})([A-Z]{3})(\d{2})(?:H?(\d{2})(\d{2})?)?$/.exec(parts[1] || "");
+  let when = "";
+  if (d && MON[d[2]] != null) { when = `${MONS[MON[d[2]]]} ${+d[3]}`;
+    if (d[4] != null && +d[4] < 24) { const h = +d[4]; when += `, ${((h + 11) % 12) + 1}${d[5] && d[5] !== "00" ? ":" + d[5] : ""} ${h < 12 ? "AM" : "PM"} ET`; } }
+  const strike = parts.slice(2).join("-"), unit = /\$/.test(title) ? "$" : "";
+  let m, bet;
+  if ((m = /(?:above|more than|over|greater than)\s+\$?([\d.,]*\d)/i.exec(title)) || (m = /^T(-?[\d.]+)$/.exec(strike)))
+    bet = `Betting it ${yes ? "finishes above" : "stays at or below"} ${unit}${nice(m[1])}`;
+  else if ((m = /(?:below|less than|under)\s+\$?([\d.,]*\d)/i.exec(title)))
+    bet = `Betting it ${yes ? "finishes below" : "stays at or above"} ${unit}${nice(m[1])}`;
+  else if ((m = /^B(-?[\d.]+)$/.exec(strike)))
+    bet = `Betting it ${yes ? "lands in" : "misses"} the range around ${nice(m[1])}`;
+  else bet = `Betting ${yes ? "yes" : "no"}${title ? " on: " + title : ""}${strike ? " (" + strike + ")" : ""}`;
+  return {icon: (CAT[cat] || [])[2] || "•", name: subject + (when ? " · " + when : ""), bet};
+}
+
+/* Turn a ticker (+ title, side) into words a person would use. */
+function describe(o, cryptoView) {
+  const ticker = String(o.ticker || ""), parts = ticker.split("-"), series = parts[0] || "", side = o.side === "no" ? "no" : "yes";
+  const crypto = /^KX([A-Z]+)15M$/.exec(series);
+  if (crypto) {
+    const live = (cryptoView || []).find(v => v.ticker === ticker);
+    const t = /(\d{2})([A-Z]{3})(\d{2})(\d{2})(\d{2})$/.exec(parts[1] || "");
+    let when = "";
+    if (t) { const h = +t[4], m = t[5]; when = ` · ends ${((h + 11) % 12) + 1}:${m} ${h < 12 ? "AM" : "PM"} ET`; }
+    if (live && live.seconds_left > 0) when = ` · ${Math.max(1, Math.round(live.seconds_left / 60))} min left`;
+    return {icon: crypto[1].slice(0, 3), name: `${crypto[1]} · 15-minute move`, bet: `Betting the price finishes ${side === "yes" ? "higher" : "lower"} than it started${when}`};
+  }
+  const low = series.startsWith("KXLOW"), city = CITY[series];
+  if (!city) return describeOther(o, parts, side);
+  const d = /^(\d{2})([A-Z]{3})(\d{2})$/.exec(parts[1] || "");
+  const date = d && MON[d[2]] != null ? `${MONS[MON[d[2]]]} ${+d[3]}` : "";
+  const title = String(o.title || ""), kind = low ? "low" : "high";
+  let range = null, m;
+  if ((m = /(\d+)\s*[-–]\s*(\d+)\s*°/.exec(title))) range = {a: +m[1], b: +m[2]};
+  else if ((m = /^B(\d+(?:\.\d+)?)$/.exec(parts[2] || ""))) range = {a: Math.floor(+m[1]), b: Math.ceil(+m[1])};
+  let bet;
+  if (range) bet = side === "yes" ? `Betting the ${kind} lands on ${range.a}–${range.b}°` : `Betting the ${kind} is not ${range.a}–${range.b}°`;
+  else if ((m = /([<>])\s*(\d+)\s*°/.exec(title))) {
+    const above = m[1] === ">", yes = side === "yes";
+    bet = `Betting the ${kind} ${above === yes ? (above ? "is above" : "is below") : (above ? "stays at or below" : "stays at or above")} ${m[2]}°`;
+  } else bet = `Betting ${side === "yes" ? "yes" : "no"} on ${esc((parts[2] || "").replace(/^[TB]/, ""))}°`;
+  return {icon: low ? "Lo" : "Hi", name: `${city} ${kind}${date ? " · " + date : ""}`, bet};
+}
+
+function tierOf(price, strategy, cfg) { return strategy === "crypto15m" || N(price) < N(cfg.low_risk_min_price ?? 0.8) ? "high" : "low"; }
+function ago(sec) { sec = Math.max(0, sec); if (sec < 90) return Math.round(sec) + "s"; if (sec < 5400) return Math.round(sec / 60) + " min"; return (sec / 3600).toFixed(sec < 36000 ? 1 : 0) + " h"; }
+function money(x) { const [a, b] = Math.abs(N(x)).toFixed(2).split("."); return `${N(x) < 0 ? "−" : ""}$${(+a).toLocaleString()}<span class="c">.${b}</span>`; }
+
+function spark(points) {
+  const el = $("spark"), pts = (points || []).filter(p => p && Number.isFinite(p.equity));
+  if (pts.length < 3) { el.hidden = true; return; }
+  const W = 600, H = 56, ys = pts.map(p => p.equity), x0 = pts[0].ts, x1 = pts[pts.length - 1].ts, y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sx = t => 2 + (W - 4) * (t - x0) / Math.max(x1 - x0, 1), sy = v => H - 4 - (H - 8) * (y1 - y0 < 0.005 ? 0.5 : (v - y0) / (y1 - y0));
+  const d = pts.map((p, i) => (i ? "L" : "M") + sx(p.ts).toFixed(1) + " " + sy(p.equity).toFixed(1)).join(" ");
+  el.hidden = false;
+  put("spark", `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Account value over time, from ${usd(y0)} to ${usd(y1)}">
+    <path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+    <div class="cap"><span>${ago(Date.now() / 1000 - x0)} ago</span><span>low ${usd(y0)} · high ${usd(y1)}</span><span>now</span></div>`);
+}
+
+function table(id, cols, rows, empty) {
+  if (!rows || !rows.length) return put(id, `<p class="muted">${empty}</p>`);
+  put(id, `<table><thead><tr>${cols.map(c => `<th class="${c.c || ""}">${c.h}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => "<tr>" + cols.map(c => `<td class="${c.c || ""} num">${c.f(r)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+}
+
+function render(s) {
+  last = s;
+  const cfg = s.config || {}, live = s.mode === "live", now = Date.now() / 1000;
+  const positions = s.positions || [], orders = s.orders || [], closed = s.closed || [], signals = s.signals || [];
+  const cview = (s.views || {}).crypto15m || [], wview = (s.views || {}).weather || [];
+  const equity = N(s.equity);
+
+  /* header */
+  $("mode").textContent = live ? "LIVE · real money" : "Practice money";
+  $("mode").className = "chip" + (live ? " live" : "");
+  $("livebanner").hidden = !live;
+  const state = !s.running ? "stopped" : s.paused ? "paused" : s.halt ? "halted" : "running";
+  put("run", `<i class="dot ${state === "running" ? "on" : state === "stopped" ? "" : "wait"}"></i><span>${{stopped: "Stopped", paused: "Paused", halted: "Holding back", running: "Running"}[state]}</span>`);
+  $("start").textContent = s.running && s.paused ? "Resume" : live ? "Start live trading" : "Start";
+  $("start").className = live ? "danger" : "primary";
+  $("start").hidden = s.running && !s.paused; $("stop").hidden = !s.running; $("pause").hidden = !s.running || s.paused;
+  $("scan").disabled = !!s.running; $("reset").hidden = live; $("reset").disabled = !!s.running;
+
+  $("alert").hidden = !s.halt;
+  if (s.halt) put("alert", `<b>The bot has stopped opening new bets to protect the account.</b>${esc(s.halt)}. Bets already open are still tracked.`);
+
+  /* money */
+  const start = live ? N((s.equity_curve || [])[0]?.equity) : N(cfg.paper_bankroll);
+  const overall = start ? equity - start : null, midnight = new Date().setHours(0, 0, 0, 0) / 1000;
+  const today = closed.filter(p => N(p.closed) >= midnight), todayPnl = today.reduce((a, p) => a + N(p.pnl), 0);
+  $("balLabel").textContent = live ? "Account value (real money)" : "Practice account value";
+  put("balance", money(equity));
+  let delta = overall == null ? "" : Math.abs(overall) < 0.005 ? `Even so far · started with ${usd(start)}`
+    : `<b class="${cls(overall)}">${overall > 0 ? "Up" : "Down"} ${usd(Math.abs(overall))}</b> since starting with ${usd(start)}`;
+  delta += `${delta ? " · " : ""}today: ${today.length ? `<b class="${cls(todayPnl)}">${usd(todayPnl, true)}</b> from ${today.length} finished bet${today.length === 1 ? "" : "s"}` : "nothing finished yet"}`;
+  put("delta", delta);
+  spark(s.equity_curve);
+
+  const exposure = positions.reduce((a, p) => a + N(p.cost), 0) + orders.reduce((a, o) => a + (N(o.count) - N(o.filled)) * N(o.price), 0);
+  const cap = N(cfg.max_total_exposure) * equity;
+  put("cash", money(s.cash));
+  put("risk", `${usd(exposure)} <small>of ${usd(equity)}</small>`);
+  $("riskBar").style.setProperty("--v", Math.min(1, equity ? exposure / equity : 0).toFixed(3));
+  put("riskSub", cap ? `${pct(equity ? exposure / equity : 0)} of the account. The bot never puts more than ${pct(cfg.max_total_exposure)} (${usd(cap)}) at risk at once.` : "");
+  const trades = N(s.trades), wins = N(s.wins);
+  put("record", trades ? `${wins}<small> won</small> · ${trades - wins}<small> lost</small>` : "—");
+  put("recordSub", trades ? `<span class="${cls(s.realized_pnl)}">${usd(s.realized_pnl, true)}</span> from finished bets` : "no finished bets yet; results appear when markets settle");
+
+  /* what it is doing, in one sentence */
+  let text, sub = "";
+  const nO = orders.length, nP = positions.length, pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  if (state === "stopped") text = nP ? `Stopped, ${pl(nP, "open bet")} will still settle on ${nP === 1 ? "its" : "their"} own` : `Stopped, press Start to begin ${live ? "live trading" : "practice trading"}`;
+  else if (state === "halted") text = "Holding back: a safety limit was hit, so no new bets are being placed";
+  else if (state === "paused") text = `Paused, not opening new bets${nP + nO ? `; still tracking ${pl(nP + nO, "open one")}` : ""}`;
+  else if (nO && nP) text = `Holding ${pl(nP, "bet")} until ${nP === 1 ? "it settles" : "they settle"}, and waiting for ${pl(nO, "more offer")} to be accepted`;
+  else if (nO) text = `Waiting for ${pl(nO, "offer")} to be accepted by another trader`;
+  else if (nP) text = `Holding ${pl(nP, "bet")} until ${nP === 1 ? "it settles" : "they settle"}`;
+  else text = signals.length ? "Looking at markets and lining up its first bets" : "Watching the markets, nothing is worth buying right now";
+  if (s.last_cycle) sub = `Last checked ${ago(now - N(s.last_cycle))} ago` + (state === "running" ? ` · checks every ${N(cfg.loop_seconds) || 15}s` : "");
+  $("nowText").textContent = text; $("nowSub").textContent = sub;
+  $("nowDot").className = "dot " + (state === "running" ? "on" : state === "stopped" ? "" : "wait");
+
+  /* tiers */
+  const T = {low: {risk: 0, wait: 0, hold: 0, pnl: 0, w: 0, n: 0}, high: {risk: 0, wait: 0, hold: 0, pnl: 0, w: 0, n: 0}};
+  positions.forEach(p => { const t = T[tierOf(N(p.cost) / Math.max(N(p.count), 1e-9), p.strategy, cfg)]; t.risk += N(p.cost); t.hold++; });
+  orders.forEach(o => { const t = T[tierOf(o.price, o.strategy, cfg)]; t.risk += (N(o.count) - N(o.filled)) * N(o.price); t.wait++; });
+  closed.forEach(p => { const t = T[tierOf(N(p.cost) / Math.max(N(p.count), 1e-9), p.strategy, cfg)]; t.pnl += N(p.pnl); t.n++; if (N(p.pnl) > 0) t.w++; });
+  const share = N(cfg.high_risk_share), minP = cents(cfg.low_risk_min_price ?? 0.8);
+  const copy = {
+    low: ["Low risk", `Strong favourites priced ${minP} or more. They win most of the time but pay only a few cents each, and one loss wipes out many wins.`],
+    high: ["High risk", `Favourites priced under ${minP}${cfg.crypto_trades ? ", plus the fast 15-minute crypto bets" : ""}. Bigger payouts, and they lose far more often.`]};
+  for (const k of ["low", "high"]) {
+    const t = T[k], budget = cap * (k === "high" ? share : 1 - share);
+    put("tier-" + k, `<h2><i aria-hidden="true"></i>${copy[k][0]}</h2><p class="what">${copy[k][1]}</p>
+      <div class="big num">${usd(t.risk)} <small>at risk${budget ? ` of ${usd(budget)} allowed` : ""}</small></div>
+      <div class="meter" aria-hidden="true"><i style="--v:${Math.min(1, budget ? t.risk / budget : 0).toFixed(3)}"></i></div>
+      <div class="facts num"><div><b>${t.wait}</b><span>waiting to fill</span></div><div><b>${t.hold}</b><span>bets held</span></div>
+      <div><b>${t.n ? usd(t.pnl, true) : "—"}</b><span>${t.n ? `${t.w} won, ${t.n - t.w} lost` : "no results yet"}</span></div></div>`);
+  }
+
+  /* bets */
+  /* where the money goes */
+  const alloc = Array.isArray(s.allocation) ? s.allocation : [];
+  $("allocPanel").hidden = !alloc.length;
+  put("alloc", alloc.map(a => { const c = CAT[a.category] || [a.category || "Other", ""], bets = N(a.bets), wins = N(a.wins), budget = N(a.budget);
+    const has = a.at_risk != null && Number.isFinite(+a.at_risk), used = N(a.at_risk), off = a.active === false;
+    const status = off ? `<span class="down">Switched off: losing</span>` : a.exploring ? "Testing with a small amount" : !bets ? "Still a guess (no results yet)" : `<span class="up">Earning its share</span>`;
+    const e = a.edge != null && Number.isFinite(+a.edge) ? +a.edge * 100 : null;
+    return `<div class="al ${off ? "off" : ""}"><span class="name">${esc(c[0])}${c[1] ? ` <small>${esc(c[1])}</small>` : ""}</span><span class="status">${status}</span>
+      <div class="meter" aria-hidden="true"><i style="--v:${(budget > 0 ? Math.min(1, used / budget) : 0).toFixed(3)}"></i></div>
+      <div class="meta muted num"><span>${has ? `${usd(used)} in use of ${usd(budget)}` : `${usd(budget)} budget`} · ${pct(a.share)} of the risk budget${has && budget > 0 && used > budget + 0.005 ? " · over its share for now" : ""}</span>
+      <span>${bets ? `${bets} finished bet${bets === 1 ? "" : "s"}, ${wins} won · <b class="${cls(a.pnl)}" style="font-weight:500">${usd(a.pnl, true)}</b>` : "no finished bets yet"}${e == null ? "" : ` · expects ${e > 0 ? "+" : e < 0 ? "−" : ""}${Math.abs(e).toFixed(1)}¢ per contract${bets ? "" : " (starting guess)"}`}</span></div></div>`; }).join(""));
+
+  const keep = t => filter === "all" || filter === t, rows = [];
+  const row = (o, tier, right, extra) => { const d = describe(o, cview);
+    return `<div class="row"><div class="ico ${tier}" aria-hidden="true">${esc(d.icon)}</div>
+      <div><div class="t">${esc(d.name)}</div><div class="s">${esc(d.bet)}${extra ? " · " + extra : ""}<br>${catName(o) ? esc(catName(o)) + " · " : ""}<code>${esc(o.ticker)}</code></div></div>
+      <div class="r num">${right}</div></div>`; };
+  const P = positions.map(p => ({p, tier: tierOf(N(p.cost) / Math.max(N(p.count), 1e-9), p.strategy, cfg)})).filter(x => keep(x.tier));
+  const O = orders.map(o => ({o, tier: tierOf(o.price, o.strategy, cfg)})).filter(x => keep(x.tier));
+  const C = closed.map(p => ({p, tier: tierOf(N(p.cost) / Math.max(N(p.count), 1e-9), p.strategy, cfg)})).filter(x => keep(x.tier));
+  if (P.length) rows.push(`<div class="group">Held until the result is known · ${P.length}</div>` + P.map(({p, tier}) => {
+    const c = N(p.count), win = c - N(p.cost) - N(p.fees);
+    return row(p, tier, `<b>${usd(p.cost)} at stake</b><span>wins ${usd(win, true)} if right</span>`, `${qty(c)} × ${cents(N(p.cost) / Math.max(c, 1e-9))}`); }).join(""));
+  if (O.length) rows.push(`<div class="group">Offers waiting for a taker · ${O.length}</div>` + O.map(({o, tier}) => {
+    const c = N(o.count) - N(o.filled), left = N(o.expires) - now;
+    return row(o, tier, `<b>${qty(c)} × ${cents(o.price)}</b><span>risk ${usd(c * N(o.price))} to make ${usd(c * (1 - N(o.price)))}</span>`,
+      left > 0 ? `offer stands for ${ago(left)}` : "refreshing"); }).join(""));
+  if (C.length) { const shown = showAll ? C : C.slice(0, 6);
+    rows.push(`<div class="group">Finished · ${C.length}</div>` + shown.map(({p, tier}) =>
+      row(p, tier, `<b class="${cls(p.pnl)}">${usd(p.pnl, true)}</b><span>${N(p.pnl) > 0 ? "won" : "lost"}</span>`, `${qty(p.count)} × ${cents(N(p.cost) / Math.max(N(p.count), 1e-9))}`)).join("") +
+      (C.length > 6 ? `<button class="more" id="moreBtn">${showAll ? "Show fewer" : `Show all ${C.length} finished bets`}</button>` : "")); }
+  put("bets", rows.join("") || `<div class="empty">${filter === "all" ? (s.running ? "No bets yet. The bot places offers and waits for someone to take them; that can take a while." : "No bets yet. Press Start and the bot will begin placing practice offers.") : `No ${filter}-risk bets right now.`}</div>`);
+
+  /* model vs market */
+  const names = {weather_model: "Weather forecast", crypto_model: "Crypto price model", weather: "Weather forecast", crypto15m: "Crypto price model"};
+  const cal = s.calibration || [];
+  put("calib", cal.length ? cal.map(c => { const bm = N(c.brier_model), bk = N(c.brier_market), mx = Math.max(bm, bk, 0.0001), ahead = bm < bk;
+    return `<div class="score"><span class="name">${esc(names[c.strategy] || c.strategy)}</span>
+      <span class="verdict ${ahead ? "up" : "down"}">${ahead ? "Bot's forecast is ahead" : "Market is ahead"}</span>
+      <span class="muted" style="grid-column:1/-1">${N(c.n).toLocaleString()} scored predictions${N(c.n) < 300 ? " · too few to trust yet (needs a few hundred)" : ""}</span>
+      <div class="duel num"><div class="${ahead ? "win" : ""}"><span>Bot</span><span class="track"><i style="width:${(bm / mx * 100).toFixed(1)}%"></i></span><b>${bm.toFixed(3)}</b></div>
+      <div class="${ahead ? "" : "win"}"><span>Market</span><span class="track"><i style="width:${(bk / mx * 100).toFixed(1)}%"></i></span><b>${bk.toFixed(3)}</b></div></div></div>`; }).join("")
+    : `<p class="muted" style="margin:0">No scores yet. They appear once the first watched markets settle (crypto within about 15 minutes of starting, weather the next day).</p>`);
+
+  /* fill quality */
+  const fq = Array.isArray(s.fill_quality) ? s.fill_quality : null;
+  const sc = v => v == null || !Number.isFinite(+v) ? null : (+v * 100);
+  const cell = (v, label, extra) => { const c = sc(v);
+    return `<div><b class="${c == null ? "na" : Math.abs(c) < 0.05 ? "" : c > 0 ? "up" : "down"}">${c == null ? "–" : (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c).toFixed(1) + "¢"}</b><span>${label}${extra || ""}</span></div>`; };
+  put("fills", !fq ? `<p class="muted" style="margin:0">Not available yet. Restart the dashboard to load this measurement.</p>`
+    : fq.map(r => { const fills = N(r.fills), orders = N(r.orders), ref = [r.closing_value, r.markout_1h, r.markout_5m].find(v => v != null && Number.isFinite(+v));
+      const few = fills < 20 || ref == null, c = few ? 0 : +ref * 100;
+      const verdict = !fills ? "Nothing measured yet" : few ? `Too few to judge (${fills} of 20 needed)`
+        : c > 0.2 ? `<span class="up">Prices move its way</span>` : c < -0.2 ? `<span class="down">Being picked off</span>` : "About even";
+      const se = r.pnl_std_err != null && Number.isFinite(+r.pnl_std_err) ? ` ± ${(+r.pnl_std_err * 100).toFixed(1)}¢` : "";
+      return `<div class="fq ${/low/i.test(r.tier) ? "" : "hot"}"><span class="name"><i aria-hidden="true"></i>${esc(r.tier)}</span><span class="verdict">${verdict}</span>
+        <span class="muted meta num">${orders ? `${orders} finished offer${orders === 1 ? "" : "s"}${r.fill_rate != null ? ` · ${pct(r.fill_rate)} accepted` : ""} · ${fills} measured` : "No finished offers yet"}</span>
+        <div class="moves num">${cell(r.markout_5m, "5 min later")}${cell(r.markout_1h, "1 hour later")}${cell(r.closing_value, "at the close")}${cell(r.pnl_per_contract, `result per contract`, N(r.settled) ? ` · ${N(r.settled)} settled${se}` : "")}</div></div>`; }).join("")
+      + `<p class="muted" style="margin:16px 0 0">Cents per contract, measured against the bot's purchase price</p>`);
+
+  /* considering */
+  $("ideasN").textContent = signals.length ? `${signals.length} candidate${signals.length === 1 ? "" : "s"}` : "nothing right now";
+  table("ideas", [
+    {h: "Bet", f: r => { const d = describe(r, cview); return `<b>${esc(d.name)}</b><br><span class="muted">${esc(d.bet)}</span>`; }},
+    {h: "Market type", f: r => esc(catName(r)) || "–"},
+    {h: "Risk", f: r => r.tier === "high" ? "High" : "Low"},
+    {h: "Price", c: "n", f: r => cents(r.price)}, {h: "Chance it assumes", c: "n", f: r => pct(r.prob)},
+  ], signals.slice(0, 40), "Nothing clears the bot's rules right now.");
+
+  /* watching */
+  table("weather", [
+    {h: "City", f: r => esc(r.city)}, {h: "Day", f: r => esc(String(r.date || "").slice(5))},
+    {h: "Forecast high", c: "n", f: r => r.forecast == null ? "–" : `${r.forecast}° ± ${r.sigma ?? "?"}`},
+    {h: "Seen so far", c: "n", f: r => r.observed_max == null ? "–" : N(r.observed_max).toFixed(0) + "°"},
+    {h: "Closes in", c: "n", f: r => r.hours_left == null ? "–" : r.hours_left + " h"},
+  ], wview, "Not scanned yet. Press Start, or Refresh below.");
+  $("cryptoSub").textContent = cfg.crypto_trades ? "· betting on these" : "· watching only, no money at risk";
+  table("crypto", [
+    {h: "Coin", f: r => esc(r.symbol)}, {h: "Price now", c: "n", f: r => r.spot == null ? "–" : N(r.spot).toLocaleString(undefined, {maximumFractionDigits: 4})},
+    {h: "Needs to beat", c: "n", f: r => r.strike == null ? "–" : N(r.strike).toLocaleString(undefined, {maximumFractionDigits: 4})},
+    {h: "Time left", c: "n", f: r => Math.max(0, Math.round(N(r.seconds_left) / 60)) + " min"},
+    {h: "Bot says up", c: "n", f: r => r.model == null ? "–" : pct(r.model)}, {h: "Market says up", c: "n", f: r => pct((N(r.bid) + N(r.ask)) / 2)},
+  ], cview, "No 15-minute market is in its betting window right now.");
+
+  /* log + settings */
+  const pre = $("logs"), end = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 8, txt = (s.logs || []).join("\n") || "Nothing logged yet.";
+  if (pre.textContent !== txt) { pre.textContent = txt; if (end) pre.scrollTop = pre.scrollHeight; }
+  const set = [["Most of the account at risk at once", pct(cfg.max_total_exposure)], ["Share of that for high-risk bets", pct(cfg.high_risk_share)],
+    ["Most on a single event", pct(cfg.max_event_fraction)], ["Stops for the day after losing", pct(cfg.daily_loss_limit)],
+    ["Stops entirely if down from its peak by", pct(cfg.max_drawdown)], ["Favourite prices it will buy", `${cents(cfg.fav_min_price)} – ${cents(cfg.fav_max_price)}`],
+    ["Fast crypto tier", cfg.crypto_trades ? "betting" : "watching only"]];
+  put("settings", set.map(([k, v]) => `<dt>${k}</dt><dd class="num">${v}</dd>`).join(""));
+  $("foot").textContent = `${live ? "Live account" + (s.account ? " · " + s.account : "") : "Practice mode: simulated fills on real market prices, nothing is sent to Kalshi"}${s.status ? " · " + s.status : ""}`;
+}
+
+async function refresh() {
+  try { render(await (await fetch("/api/state", {cache: "no-store"})).json()); }
+  catch (e) { $("nowText").textContent = "Can't reach the bot. Is dashboard.py still running?"; $("nowSub").textContent = ""; $("nowDot").className = "dot wait"; console.warn(e); }
+}
+async function post(path, body) {
+  try { const j = await (await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})})).json();
+    if (j && j.ok === false && j.error) alert(j.error); } catch (e) { alert("That didn't go through. Is dashboard.py still running?"); }
+  refresh();
+}
+$("start").onclick = () => { if (last && last.mode === "live" && !confirm("Start LIVE trading? Real orders will be placed with real money.")) return; post("/api/start"); };
+$("stop").onclick = () => post("/api/stop");
+$("pause").onclick = () => post("/api/pause");
+$("scan").onclick = () => { $("nowText").textContent = "Refreshing markets… this takes up to a minute."; post("/api/scan"); };
+$("reset").onclick = () => { if (confirm("Reset the practice account? This erases practice bets and history and puts the cash back to the starting amount.")) post("/api/reset_paper", {confirm: true}); };
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { filter = b.dataset.f;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); if (last) render(last); });
+$("bets").addEventListener("click", e => { if (e.target.id === "moreBtn") { showAll = !showAll; if (last) render(last); } });
+refresh(); setInterval(refresh, 4000);
+</script>
+</body>
+</html>

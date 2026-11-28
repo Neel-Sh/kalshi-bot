@@ -1,0 +1,36 @@
+# ── Secrets: never commit these ─────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*key*.txt
+*secret*
+*credential*
+
+# ── Local state ─────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+*.log
+research/data/
+
+# ── Python ──────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# ── Editors / OS ────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+*.swp
+.claude/

@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalshi Bot Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f2f6fb;
+    --panel: #ffffff;
+    --panel-soft: #f8fbff;
+    --panel-muted: #eef4fb;
+    --text: #102034;
+    --text-soft: #48617f;
+    --text-dim: #6f83a0;
+    --border: #d6e2f2;
+    --line: #e8eff8;
+    --accent: #126bff;
+    --accent-soft: #e8f0ff;
+    --accent-strong: #0447b2;
+    --success: #0e8a5b;
+    --success-soft: #e5f6ef;
+    --warning: #9a6200;
+    --warning-soft: #fff5df;
+    --danger: #b22031;
+    --danger-soft: #ffeaee;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 12px 40px rgba(16, 32, 52, 0.08);
+    --shadow-soft: 0 6px 24px rgba(16, 32, 52, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #dbe9ff 0%, transparent 52%),
+      radial-gradient(1000px 500px at 95% -5%, #e2f8ff 0%, transparent 55%),
+      var(--bg);
+  }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #b8c9df; border-radius: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(10px);
+    background: rgba(242, 246, 251, 0.9);
+    border-bottom: 1px solid rgba(168, 186, 209, 0.45);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    background: linear-gradient(135deg, #126bff 0%, #0eb7a0 100%);
+    box-shadow: 0 6px 18px rgba(18, 107, 255, 0.3);
+  }
+
+  .brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text-soft);
+  }
+
+  .chip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #9aaac0;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .chip-dot.active { background: var(--success); box-shadow: 0 0 0 4px rgba(14, 138, 91, 0.2); }
+  .chip-dot.idle { background: var(--warning); box-shadow: 0 0 0 4px rgba(154, 98, 0, 0.18); }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  select,
+  button {
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  select {
+    min-width: 170px;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 34px 9px 12px;
+    appearance: none;
+    cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, #6780a2 50%), linear-gradient(135deg, #6780a2 50%, transparent 50%);
+    background-position: calc(100% - 17px) calc(50% - 2px), calc(100% - 12px) calc(50% - 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+
+  select:focus {
+    outline: none;
+    border-color: #8db3ff;
+    box-shadow: 0 0 0 4px rgba(18, 107, 255, 0.14);
+  }
+
+  .btn {
+    border: 0;
+    border-radius: 10px;
+    padding: 9px 14px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-start {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(18, 107, 255, 0.3);
+  }
+
+  .btn-start:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #0a5be0;
+  }
+
+  .btn-pause {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid rgba(178, 32, 49, 0.22);
+  }
+
+  .btn-pause:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #ffdce2;
+  }
+
+  .btn-resume {
+    background: #e7f5ef;
+    color: #0a7a56;
+    border: 1px solid #bbe8d7;
+  }
+
+  .btn-resume:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #d8f0e6;
+  }
+
+  .btn-reset {
+    background: var(--danger);
+    color: #fff;
+    border: 1px solid #8b1a2b;
+  }
+
+  .btn-reset:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #9b1c2e;
+  }
+
+  .main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 28px 38px;
+  }
+
+  .intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .intro h1 {
+    margin: 0;
+    font-size: clamp(20px, 2.2vw, 30px);
+    letter-spacing: -0.02em;
+  }
+
+  .intro p {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--text-soft);
+    max-width: 760px;
+  }
+
+  .refresh-meta {
+    text-align: right;
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.65;
+    min-width: 170px;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .metric-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow-soft);
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .metric-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  .metric-value {
+    margin-top: 8px;
+    font-size: clamp(22px, 2.3vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .metric-value.small {
+    font-size: 17px;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+
+  .metric-sub {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-soft);
+  }
+
+  .text-positive { color: var(--success); }
+  .text-negative { color: var(--danger); }
+  .text-neutral { color: var(--text); }
+  .text-accent { color: var(--accent-strong); }
+
+  .chart-section {
+    margin-bottom: 12px;
+  }
+
+  .chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .chart-container {
+    position: relative;
+    height: 280px;
+    padding: 14px 16px 16px;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .panel-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel-soft);
+  }
+
+  .panel-title {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+    font-weight: 700;
+  }
+
+  .count-pill {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-weight: 600;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel);
+    padding: 3px 10px;
+  }
+
+  .panel-body {
+    padding: 14px 16px 16px;
+  }
+
+  .spotlight-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .spotlight-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+
+  .spotlight-score {
+    align-self: flex-start;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    border: 1px solid #c7dafd;
+    border-radius: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+
+  .spotlight-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .detail-box {
+    background: var(--panel-muted);
+    border: 1px solid #dbe6f4;
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+
+  .detail-label {
+    margin: 0;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    font-size: 10px;
+  }
+
+  .detail-value {
+    margin: 5px 0 0;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .insight-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .insight-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    background: var(--panel-soft);
+    min-height: 68px;
+  }
+
+  .insight-item p {
+    margin: 0;
+  }
+
+  .insight-item .k {
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .insight-item .v {
+    margin-top: 5px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .insight-item .s {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--text-soft);
+  }
+
+  .crypto-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .crypto-card {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #fbfdff 0%, #f4f8ff 100%);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 248px;
+  }
+
+  .crypto-card.buying {
+    border-color: #9fd8c0;
+    box-shadow: 0 0 0 3px rgba(14, 138, 91, 0.10);
+  }
+
+  .crypto-card.qualified {
+    border-color: #bad1ff;
+    box-shadow: 0 0 0 3px rgba(18, 107, 255, 0.10);
+  }
+
+  .crypto-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .crypto-symbol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #0f1b2d;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .crypto-card-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .crypto-card-sub {
+    margin: 4px 0 0;
+    color: var(--text-soft);
+    font-size: 13px;
+  }
+
+  .crypto-status {
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text-soft);
+    white-space: nowrap;
+  }
+
+  .crypto-status.buying {
+    background: var(--success-soft);
+    color: var(--success);
+    border-color: #bdecd8;
+  }
+
+  .crypto-status.qualified {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    border-color: #c7dafd;
+  }
+
+  .crypto-status.waiting {
+    background: var(--warning-soft);
+    color: var(--warning);
+    border-color: #f5d7a0;
+  }
+
+  .crypto-status.watching {
+    background: var(--panel);
+    color: var(--text-soft);
+  }
+
+  .market-ladder {
+    display: grid;
+    gap: 10px;
+  }
+
+  .market-row {
+    display: grid;
+    grid-template-columns: 58px 1fr auto auto;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .market-side {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .market-bar {
+    height: 3px;
+    border-radius: 999px;
+    background: #d6e2f2;
+    overflow: hidden;
+  }
+
+  .market-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  .market-bar.up > span { background: #08b281; }
+  .market-bar.down > span { background: #2a7dff; }
+
+  .market-multiple {
+    min-width: 50px;
+    text-align: right;
+    color: var(--text-soft);
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .market-pill {
+    min-width: 70px;
+    text-align: center;
+    border-radius: 999px;
+    padding: 7px 10px;
+    font-weight: 700;
+    border: 1px solid #b6dbd0;
+    background: #f2fffa;
+    color: #0e8a5b;
+  }
+
+  .market-pill.down {
+    border-color: #bdd1ff;
+    background: #f2f7ff;
+    color: #126bff;
+  }
+
+  .crypto-card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-soft);
+  }
+
+  .crypto-card-note {
+    min-height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    padding: 8px 10px;
+    color: var(--text-soft);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .result-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .result-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 5px 9px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text-soft);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .result-chip.up {
+    border-color: #bdecd8;
+    background: #effcf5;
+    color: var(--success);
+  }
+
+  .result-chip.down {
+    border-color: #ffd0d7;
+    background: #fff1f4;
+    color: var(--danger);
+  }
+
+  .strategy-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .strategy-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel-soft);
+    padding: 8px 10px;
+  }
+
+  .strategy-item .k {
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .strategy-item .v {
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .tables {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .table-wrap {
+    max-height: 360px;
+    overflow: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 700;
+    background: var(--panel-soft);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--text);
+    vertical-align: top;
+  }
+
+  tbody tr:hover td { background: #f4f8ff; }
+
+  .mono {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .badge-yes { color: #0a7a56; background: #ddf6ec; border: 1px solid #bdecd8; }
+  .badge-no { color: #9b2636; background: #ffe6ea; border: 1px solid #ffc2ca; }
+  .badge-resting { color: #8f5a00; background: #fff2d7; border: 1px solid #f6ddac; }
+  .badge-filled,
+  .badge-executed { color: #0a7a56; background: #ddf6ec; border: 1px solid #bdecd8; }
+  .badge-default { color: #3f5876; background: #e8eef8; border: 1px solid #d7e2f2; }
+
+  .score-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .score-pill {
+    min-width: 42px;
+    text-align: center;
+    border-radius: 8px;
+    border: 1px solid #c7dafd;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 6px;
+  }
+
+  .score-meter {
+    width: 58px;
+    height: 6px;
+    border-radius: 999px;
+    background: #d6e2f2;
+    overflow: hidden;
+  }
+
+  .score-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .score-high { background: #0f8d5d; }
+  .score-mid { background: #c47d00; }
+  .score-low { background: #b22031; }
+
+  .empty {
+    color: var(--text-dim);
+    text-align: center;
+    padding: 26px 10px;
+    font-size: 13px;
+  }
+
+  .log-box {
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    background: #f6f9fe;
+  }
+
+  .log-line {
+    border-bottom: 1px dashed #dfe8f5;
+    padding: 5px 0;
+    color: var(--text-soft);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .log-line:last-child { border-bottom: 0; }
+
+  .log-line .ts { color: #5e7798; margin-right: 6px; }
+  .log-line .lvl {
+    display: inline-block;
+    width: 62px;
+    font-weight: 600;
+    margin-right: 8px;
+  }
+
+  .log-line.error .lvl,
+  .log-line.error .msg { color: var(--danger); }
+
+  .log-line.warning .lvl,
+  .log-line.warning .msg { color: var(--warning); }
+
+  .log-line.highlight {
+    background: #e9f0ff;
+    margin: 0 -12px;
+    padding: 5px 12px;
+  }
+
+  .fade-in {
+    animation: fadeIn 0.45s ease both;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 1220px) {
+    .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .panel-grid,
+    .tables,
+    .chart-row { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 760px) {
+    .topbar {
+      padding: 12px 14px;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .brand-wrap { justify-content: space-between; }
+
+    .controls { justify-content: stretch; }
+
+    select,
+    .btn {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .main { padding: 16px 14px 30px; }
+    .intro { flex-direction: column; }
+    .refresh-meta { text-align: left; }
+    .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .crypto-card-grid { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .strategy-list,
+    .spotlight-grid,
+    .insight-strip { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand-wrap">
+      <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+        <div class="logo">KB</div>
+        <div>
+          <div class="brand-title">15 Minute Crypto Desk</div>
+          <div class="brand-sub">
+            <span>Crypto-only 15 minute market execution</span>
+            <span class="chip">{{ env|upper }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="chip">
+        <span class="chip-dot" id="status-dot"></span>
+        <span id="status-text">Offline</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <select id="account-select" aria-label="Select account">
+        {% for acc in accounts %}
+        <option value="{{ acc.name }}">{{ acc.name }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-start" id="btn-start" onclick="startBot()">Start Bot</button>
+      <button class="btn btn-pause" id="btn-pause" onclick="pauseBot()" disabled>Pause</button>
+      <button class="btn btn-resume" id="btn-resume" onclick="resumeBot()" disabled>Resume</button>
+      <button class="btn btn-reset" id="btn-reset" onclick="resetBot()">Full Reset</button>
+    </div>
+  </div>
+
+  <main class="main fade-in">
+    <section class="intro">
+      <div>
+        <h1>15 Minute Crypto</h1>
+        <p>Live BTC, ETH, SOL, and XRP 15-minute market cards, recent settled outcomes, trade activity, and strategy analytics. All metrics update automatically every 3 seconds.</p>
+      </div>
+      <div class="refresh-meta">
+        <div><strong>Last update:</strong> <span id="refresh-last">Waiting</span></div>
+        <div><strong>Next refresh:</strong> <span id="refresh-next">-</span></div>
+      </div>
+    </section>
+
+    <!-- ═══ METRIC CARDS (2 rows of 4) ═══ -->
+    <section class="card-grid">
+      <article class="metric-card">
+        <div class="metric-label">Balance</div>
+        <div class="metric-value text-neutral" id="stat-balance">$0.00</div>
+        <div class="metric-sub" id="stat-balance-sub">Not connected</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-label">Session P&amp;L</div>
+        <div class="metric-value text-neutral" id="stat-pnl">$0.00</div>
+        <div class="metric-sub" id="stat-pnl-sub">Since session start</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-label">Total Trades</div>
+        <div class="metric-value text-accent" id="stat-bets">0</div>
+        <div class="metric-sub" id="stat-cycle-sub">No cycles yet</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-label">Win Rate</div>
+        <div class="metric-value text-neutral" id="stat-winrate">-</div>
+        <div class="metric-sub" id="stat-wl-sub">0W / 0L</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-label">Profit Factor</div>
+        <div class="metric-value text-neutral" id="stat-profit-factor">-</div>
+        <div class="metric-sub" id="stat-pf-sub">Total wins / total losses</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-label">ROI</div>
+        <div class="metric-value text-neutral" id="stat-roi">-</div>
+        <div class="metric-sub" id="stat-roi-sub">Return on starting balance</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-label">Total Fees</div>
+        <div class="metric-value text-neutral" id="stat-fees">$0.00</div>
+        <div class="metric-sub" id="stat-fees-sub">Est $0.00 / Reported $0.00</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-label">Max Drawdown</div>
+        <div class="metric-value text-neutral" id="stat-drawdown">$0.00</div>
+        <div class="metric-sub" id="stat-drawdown-sub">0.0% from peak</div>
+      </article>
+    </section>
+
+    <!-- ═══ P&L + BALANCE CHART (full width) ═══ -->
+    <section class="chart-section">
+      <article class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">P&amp;L and Balance Over Time</h2>
+          <span class="count-pill" id="chart-points">0 data points</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="pnl-chart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- ═══ WIN/LOSS + TRADE P&L CHARTS ═══ -->
+    <section class="chart-row">
+      <article class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Win / Loss Distribution</h2>
+        </div>
+        <div class="chart-container">
+          <canvas id="winloss-chart"></canvas>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Trade P&amp;L Distribution</h2>
+        </div>
+        <div class="chart-container">
+          <canvas id="trade-pnl-chart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- ═══ TRADE RESULTS + SCORE VS OUTCOME ═══ -->
+    <section class="chart-row">
+      <article class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Individual Trade Results</h2>
+        </div>
+        <div class="chart-container">
+          <canvas id="trade-bars-chart"></canvas>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Score vs Outcome</h2>
+        </div>
+        <div class="chart-container">
+          <canvas id="score-outcome-chart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- ═══ SESSION SUMMARY CARDS ═══ -->
+    <section class="summary-grid">
+      <article class="metric-card">
+        <div class="metric-label">Avg Trade Size</div>
+        <div class="metric-value small text-neutral" id="stat-avg-size">-</div>
+        <div class="metric-sub">Per trade capital deployed</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">Avg Win</div>
+        <div class="metric-value small text-positive" id="stat-avg-win">-</div>
+        <div class="metric-sub">Mean profit per winning trade</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">Avg Loss</div>
+        <div class="metric-value small text-negative" id="stat-avg-loss">-</div>
+        <div class="metric-sub">Mean loss per losing trade</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">Best Trade</div>
+        <div class="metric-value small text-positive" id="stat-best-trade">-</div>
+        <div class="metric-sub">Largest single win</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">Worst Trade</div>
+        <div class="metric-value small text-negative" id="stat-worst-trade">-</div>
+        <div class="metric-sub">Largest single loss</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">Expectancy</div>
+        <div class="metric-value small text-neutral" id="stat-expectancy">-</div>
+        <div class="metric-sub">Expected value per trade</div>
+      </article>
+    </section>
+
+    <!-- ═══ EXPOSURE + ACCOUNT ROW ═══ -->
+    <section class="card-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px;">
+      <article class="metric-card">
+        <div class="metric-label">Open Opportunities</div>
+        <div class="metric-value text-accent" id="stat-open-opps">0</div>
+        <div class="metric-sub" id="stat-open-opps-sub">Waiting for cycle</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-label">Capital Deployed</div>
+        <div class="metric-value text-neutral" id="stat-exposure">$0.00</div>
+        <div class="metric-sub" id="stat-exposure-sub">No active exposure</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-label">Active Account</div>
+        <div class="metric-value small text-neutral" id="stat-account">-</div>
+        <div class="metric-sub" id="stat-env-sub">Select account and start</div>
+      </article>
+    </section>
+
+    <!-- ═══ SIGNAL SPOTLIGHT + STRATEGY CONFIG ═══ -->
+    <section class="panel-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">15 Minute Crypto Board</h2>
+          <span class="count-pill" id="opp-count">0 found</span>
+        </div>
+        <div class="panel-body">
+          <div class="crypto-card-grid" id="crypto-card-grid">
+            <div class="empty" style="grid-column: 1 / -1;">Waiting for 15 minute crypto snapshot</div>
+          </div>
+
+          <div class="insight-strip">
+            <div class="insight-item">
+              <p class="k">Best Score</p>
+              <p class="v" id="insight-best-score">-</p>
+              <p class="s">Highest ranked 15m candidate</p>
+            </div>
+            <div class="insight-item">
+              <p class="k">Average Score</p>
+              <p class="v" id="insight-avg-score">-</p>
+              <p class="s">Across qualified 15m candidates</p>
+            </div>
+            <div class="insight-item">
+              <p class="k">High Confidence</p>
+              <p class="v" id="insight-high-confidence">0</p>
+              <p class="s">Scores >= 85</p>
+            </div>
+            <div class="insight-item">
+              <p class="k">Near Expiry</p>
+              <p class="v" id="insight-near-expiry">0</p>
+              <p class="s">Last 5 minutes</p>
+            </div>
+            <div class="insight-item">
+              <p class="k">YES / NO Mix</p>
+              <p class="v" id="insight-yes-no">0 / 0</p>
+              <p class="s">Qualified side distribution</p>
+            </div>
+            <div class="insight-item">
+              <p class="k">Tracked Orders</p>
+              <p class="v" id="insight-orders-count">0</p>
+              <p class="s">15m crypto trade history</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Strategy Configuration</h2>
+          <span class="count-pill">Live rules</span>
+        </div>
+        <div class="panel-body">
+          <div class="strategy-list">
+            <div class="strategy-item">
+              <p class="k">15m Score Band</p>
+              <p class="v">{{ strategy.min_crypto_score }}-{{ strategy.max_crypto_score }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Min Net Edge</p>
+              <p class="v">{{ '%.2f'|format(strategy.min_net_edge_cents) }}c</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Max Spread</p>
+              <p class="v">{{ strategy.max_spread_cents }}c</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Safety Buffer</p>
+              <p class="v">{{ '%.2f'|format(strategy.edge_safety_buffer_cents) }}c</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Model Edge Cap</p>
+              <p class="v">{{ '%.2f'|format(strategy.max_model_edge_cents) }}c</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Post Only</p>
+              <p class="v">{{ 'ON' if strategy.post_only else 'OFF' }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Maker / Taker Fee</p>
+              <p class="v">{{ '%.2f'|format(strategy.maker_fee_rate * 100) }}% / {{ '%.2f'|format(strategy.taker_fee_rate * 100) }}%</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">15m Min Odds</p>
+              <p class="v">{{ '%.2f'|format(strategy.min_crypto_odds) }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Bet Fraction</p>
+              <p class="v">{{ '%.0f'|format(strategy.bet_fraction * 100) }}%</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Max Bets / Cycle</p>
+              <p class="v">{{ strategy.max_bets_per_cycle }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">15m Entry Window</p>
+              <p class="v">last {{ strategy.max_crypto_minutes_left_15m }}m</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Page Limit</p>
+              <p class="v">{{ strategy.market_page_limit }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Max Scan</p>
+              <p class="v">{{ strategy.max_markets_scan }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Calib Min/Blend</p>
+              <p class="v">{{ strategy.calibration_min_samples }}/{{ strategy.calibration_blend_samples }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Kelly no-data/min</p>
+              <p class="v">{{ '%.2f'|format(strategy.kelly_no_data_factor) }} / {{ '%.2f'|format(strategy.kelly_min_factor) }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Drawdown Guard</p>
+              <p class="v">{{ '%.0f'|format(strategy.drawdown_soft_pct * 100) }}%→{{ '%.0f'|format(strategy.drawdown_hard_pct * 100) }}% (min {{ '%.2f'|format(strategy.drawdown_min_factor) }})</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Crypto Buffer</p>
+              <p class="v">{{ '%.0f'|format(strategy.min_crypto_buffer_pct * 100) }}%</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Max Crypto Pos</p>
+              <p class="v">{{ strategy.max_concurrent_crypto }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Stop Loss</p>
+              <p class="v">{{ 'ON (%dc)'|format(strategy.stop_loss_cents) if strategy.stop_loss_enabled else 'OFF' }}</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Loop Interval</p>
+              <p class="v">{{ strategy.loop_interval_seconds }}s</p>
+            </div>
+            <div class="strategy-item">
+              <p class="k">Runtime</p>
+              <p class="v" id="runtime-mode">Offline</p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ═══ TABLES ═══ -->
+    <section class="tables">
+      <article class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Qualified 15m Signals</h2>
+          <span class="count-pill" id="opps-table-count">0 rows</span>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Score</th>
+                  <th>Side</th>
+                  <th>15m Market</th>
+                  <th>Price</th>
+                  <th>Closes</th>
+                  <th>Spread</th>
+                  <th>Signal</th>
+                </tr>
+              </thead>
+              <tbody id="opp-body">
+                <tr>
+                  <td colspan="7" class="empty">Waiting for 15 minute crypto scan</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Recent Trades</h2>
+          <span class="count-pill" id="trades-count">0 trades</span>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Side</th>
+                  <th>Market</th>
+                  <th>Size</th>
+                  <th>Deployed</th>
+                  <th>Upside Net</th>
+                  <th>Fee</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="trades-body">
+                <tr>
+                  <td colspan="8" class="empty">No trades placed yet</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Calibration Buckets</h2>
+        <span class="count-pill" id="calibration-count">0 buckets</span>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bucket</th>
+                <th>Resolved</th>
+                <th>Win Rate</th>
+                <th>Avg PnL/Contract</th>
+                <th>Avg Score</th>
+                <th>Total PnL</th>
+              </tr>
+            </thead>
+            <tbody id="calibration-body">
+              <tr>
+                <td colspan="6" class="empty">No resolved outcomes yet</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ ACTIVITY LOG ═══ -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Activity Log</h2>
+        <span class="count-pill" id="log-count">0 entries</span>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <div class="log-box" id="log-box"></div>
+      </div>
+    </section>
+  </main>
+
+<script>
+const POLL_MS = 3000;
+let isRunning = false;
+let lastPollTs = null;
+let lastStatus = { running: false, paused: false };
+
+// ── Chart instances ──
+let pnlChart = null;
+let winlossChart = null;
+let tradePnlChart = null;
+let tradeBarsChart = null;
+let scoreOutcomeChart = null;
+
+const CC = {
+  pnl: '#126bff',
+  pnlBg: 'rgba(18,107,255,0.08)',
+  balance: '#0e8a5b',
+  win: '#0e8a5b',
+  winBg: 'rgba(14,138,91,0.15)',
+  loss: '#b22031',
+  lossBg: 'rgba(178,32,49,0.15)',
+  pending: '#9a6200',
+  pendingBg: 'rgba(154,98,0,0.15)',
+  grid: '#e8eff8',
+  text: '#6f83a0',
+};
+
+function $(id) { return document.getElementById(id); }
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s == null ? '' : String(s);
+  return d.innerHTML;
+}
+
+function truncate(text, len) {
+  if (!text) return '';
+  return text.length > len ? text.slice(0, len) + '...' : text;
+}
+
+function fmtCents(cents) {
+  const safe = Number(cents) || 0;
+  const sign = safe < 0 ? '-' : '';
+  return sign + '$' + (Math.abs(safe) / 100).toFixed(2);
+}
+
+function fmtPnl(cents) {
+  const safe = Number(cents) || 0;
+  if (safe > 0) return '+$' + (safe / 100).toFixed(2);
+  if (safe < 0) return '-$' + (Math.abs(safe) / 100).toFixed(2);
+  return '$0.00';
+}
+
+function fmtDollars(amount) {
+  const safe = Number(amount) || 0;
+  const sign = safe < 0 ? '-' : '';
+  return sign + '$' + Math.abs(safe).toFixed(2);
+}
+
+function fmtVolumeCompact(amount) {
+  const safe = Number(amount) || 0;
+  if (safe >= 1000000) return '$' + (safe / 1000000).toFixed(2) + 'M vol';
+  if (safe >= 1000) return '$' + Math.round(safe).toLocaleString() + ' vol';
+  return '$' + safe.toFixed(0) + ' vol';
+}
+
+function pnlClass(cents) {
+  const safe = Number(cents) || 0;
+  if (safe > 0) return 'text-positive';
+  if (safe < 0) return 'text-negative';
+  return 'text-neutral';
+}
+
+function scoreClass(score) {
+  const safe = Number(score) || 0;
+  if (safe >= 60) return 'score-high';
+  if (safe >= 45) return 'score-mid';
+  return 'score-low';
+}
+
+function sideBadge(side) {
+  const clean = (side || '').toLowerCase();
+  return '<span class="badge badge-' + clean + '">' + clean.toUpperCase() + '</span>';
+}
+
+function statusBadge(status) {
+  const clean = String(status || 'unknown').toLowerCase();
+  if (clean === 'resting') return '<span class="badge badge-resting">Resting</span>';
+  if (clean === 'filled' || clean === 'executed') return '<span class="badge badge-filled">Filled</span>';
+  return '<span class="badge badge-default">' + escapeHtml(clean) + '</span>';
+}
+
+function formatClock(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function cryptoCardStatusClass(status) {
+  const clean = String(status || 'watching').toLowerCase();
+  if (clean === 'buying' || clean === 'qualified' || clean === 'waiting') return clean;
+  return 'watching';
+}
+
+function renderResultChips(results) {
+  const rows = Array.isArray(results) ? results : [];
+  if (!rows.length) {
+    return '<span class="result-chip">No settled history yet</span>';
+  }
+  return rows.slice(0, 6).map(r => {
+    const dir = String(r.direction || '').toLowerCase();
+    const arrow = dir === 'up' ? '&uarr;' : '&darr;';
+    return '<span class="result-chip ' + escapeHtml(dir) + '">' +
+      '<span>' + arrow + '</span>' +
+      '<span>' + escapeHtml(r.label || '-') + '</span>' +
+    '</span>';
+  }).join('');
+}
+
+function updateRefreshMeta() {
+  if (!lastPollTs) {
+    $('refresh-last').textContent = 'Waiting';
+    $('refresh-next').textContent = '-';
+    return;
+  }
+
+  $('refresh-last').textContent = formatClock(lastPollTs);
+  const elapsed = Math.floor((Date.now() - lastPollTs) / 1000);
+  const next = Math.max(0, Math.ceil(POLL_MS / 1000) - elapsed);
+  $('refresh-next').textContent = next + 's';
+}
+
+async function fetchJSON(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function postJSON(url, body) {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════════════════════════════════════════
+
+function initCharts() {
+  const fontFamily = "'Space Grotesk', sans-serif";
+  const defaultScales = {
+    x: { grid: { color: CC.grid }, ticks: { font: { size: 10, family: fontFamily }, color: CC.text, maxTicksLimit: 12 } },
+    y: { grid: { color: CC.grid }, ticks: { font: { size: 10, family: fontFamily }, color: CC.text } },
+  };
+
+  // 1. P&L + Balance line chart (dual Y-axis)
+  pnlChart = new Chart($('pnl-chart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [
+        {
+          label: 'Cumulative P&L ($)',
+          data: [],
+          borderColor: CC.pnl,
+          backgroundColor: CC.pnlBg,
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+          borderWidth: 2,
+        },
+        {
+          label: 'Balance ($)',
+          data: [],
+          borderColor: CC.balance,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 2,
+          borderWidth: 2,
+          yAxisID: 'y1',
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { font: { family: fontFamily, size: 12 }, color: CC.text, usePointStyle: true, pointStyle: 'circle' } },
+        tooltip: { backgroundColor: '#102034', titleFont: { family: fontFamily }, bodyFont: { family: fontFamily } },
+      },
+      scales: {
+        x: { ...defaultScales.x },
+        y: { ...defaultScales.y, position: 'left', title: { display: true, text: 'P&L ($)', font: { size: 11, family: fontFamily }, color: CC.text } },
+        y1: { ...defaultScales.y, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Balance ($)', font: { size: 11, family: fontFamily }, color: CC.text } },
+      },
+    },
+  });
+
+  // 2. Win/Loss doughnut
+  winlossChart = new Chart($('winloss-chart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Wins', 'Losses', 'Pending'],
+      datasets: [{
+        data: [0, 0, 0],
+        backgroundColor: [CC.win, CC.loss, CC.pending],
+        borderWidth: 3,
+        borderColor: '#ffffff',
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '65%',
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: fontFamily, size: 12 }, color: CC.text, usePointStyle: true, pointStyle: 'circle', padding: 16 } },
+        tooltip: { backgroundColor: '#102034', titleFont: { family: fontFamily }, bodyFont: { family: fontFamily } },
+      },
+    },
+  });
+
+  // 3. Trade P&L distribution (histogram)
+  tradePnlChart = new Chart($('trade-pnl-chart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: [],
+      datasets: [{
+        label: 'Trades',
+        data: [],
+        backgroundColor: [],
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { backgroundColor: '#102034', titleFont: { family: fontFamily }, bodyFont: { family: fontFamily } },
+      },
+      scales: {
+        x: { ...defaultScales.x, title: { display: true, text: 'P&L Range ($)', font: { size: 11, family: fontFamily }, color: CC.text } },
+        y: { ...defaultScales.y, title: { display: true, text: 'Count', font: { size: 11, family: fontFamily }, color: CC.text }, ticks: { ...defaultScales.y.ticks, stepSize: 1 } },
+      },
+    },
+  });
+
+  // 4. Individual trade results (bar)
+  tradeBarsChart = new Chart($('trade-bars-chart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: [],
+      datasets: [{
+        label: 'P&L ($)',
+        data: [],
+        backgroundColor: [],
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { backgroundColor: '#102034', titleFont: { family: fontFamily }, bodyFont: { family: fontFamily } },
+      },
+      scales: {
+        x: { ...defaultScales.x, title: { display: true, text: 'Trade #', font: { size: 11, family: fontFamily }, color: CC.text } },
+        y: { ...defaultScales.y, title: { display: true, text: 'P&L ($)', font: { size: 11, family: fontFamily }, color: CC.text } },
+      },
+    },
+  });
+
+  // 5. Score vs Outcome (scatter)
+  scoreOutcomeChart = new Chart($('score-outcome-chart').getContext('2d'), {
+    type: 'scatter',
+    data: {
+      datasets: [
+        { label: 'Wins', data: [], backgroundColor: CC.win, pointRadius: 6, pointHoverRadius: 8 },
+        { label: 'Losses', data: [], backgroundColor: CC.loss, pointRadius: 6, pointHoverRadius: 8 },
+        { label: 'Pending', data: [], backgroundColor: CC.pending, pointRadius: 5, pointHoverRadius: 7 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { font: { family: fontFamily, size: 12 }, color: CC.text, usePointStyle: true, pointStyle: 'circle' } },
+        tooltip: { backgroundColor: '#102034', titleFont: { family: fontFamily }, bodyFont: { family: fontFamily } },
+      },
+      scales: {
+        x: { ...defaultScales.x, title: { display: true, text: 'Score', font: { size: 11, family: fontFamily }, color: CC.text } },
+        y: { ...defaultScales.y, title: { display: true, text: 'P&L ($)', font: { size: 11, family: fontFamily }, color: CC.text } },
+      },
+    },
+  });
+}
+
+function updatePnlChart(balanceHistory) {
+  if (!pnlChart || !balanceHistory.length) return;
+  const labels = balanceHistory.map(b => {
+    const d = new Date(b.ts);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  });
+  pnlChart.data.labels = labels;
+  pnlChart.data.datasets[0].data = balanceHistory.map(b => +(b.pnl_cents / 100).toFixed(2));
+  pnlChart.data.datasets[1].data = balanceHistory.map(b => +(b.balance_cents / 100).toFixed(2));
+  pnlChart.update('none');
+}
+
+function updateWinLossChart(tradeOutcomes) {
+  if (!winlossChart) return;
+  const wins = tradeOutcomes.filter(t => t.outcome === 'win').length;
+  const losses = tradeOutcomes.filter(t => t.outcome === 'loss').length;
+  const pending = tradeOutcomes.filter(t => t.outcome === 'pending').length;
+  winlossChart.data.datasets[0].data = [wins, losses, pending];
+  winlossChart.update('none');
+}
+
+function updateTradePnlChart(tradeOutcomes) {
+  if (!tradePnlChart) return;
+  const resolved = tradeOutcomes.filter(t => t.outcome === 'win' || t.outcome === 'loss');
+  if (!resolved.length) {
+    tradePnlChart.data.labels = [];
+    tradePnlChart.data.datasets[0].data = [];
+    tradePnlChart.data.datasets[0].backgroundColor = [];
+    tradePnlChart.update('none');
+    return;
+  }
+  const pnls = resolved.map(t => t.pnl_dollars);
+  const min = Math.floor(Math.min(...pnls) * 10) / 10;
+  const max = Math.ceil(Math.max(...pnls) * 10) / 10;
+  const range = max - min;
+  const bucketSize = range > 0 ? Math.max(0.05, range / Math.min(10, resolved.length)) : 0.10;
+  const buckets = [];
+  for (let edge = min; edge < max + bucketSize; edge += bucketSize) {
+    buckets.push({ low: +edge.toFixed(2), high: +(edge + bucketSize).toFixed(2), count: 0 });
+  }
+  pnls.forEach(p => {
+    const idx = Math.min(buckets.length - 1, Math.max(0, Math.floor((p - min) / bucketSize)));
+    buckets[idx].count++;
+  });
+  tradePnlChart.data.labels = buckets.map(b => '$' + b.low.toFixed(2));
+  tradePnlChart.data.datasets[0].data = buckets.map(b => b.count);
+  tradePnlChart.data.datasets[0].backgroundColor = buckets.map(b => b.low >= 0 ? CC.win : CC.loss);
+  tradePnlChart.update('none');
+}
+
+function updateTradeResultsChart(tradeOutcomes) {
+  if (!tradeBarsChart) return;
+  const resolved = tradeOutcomes.filter(t => t.outcome === 'win' || t.outcome === 'loss');
+  if (!resolved.length) {
+    tradeBarsChart.data.labels = [];
+    tradeBarsChart.data.datasets[0].data = [];
+    tradeBarsChart.data.datasets[0].backgroundColor = [];
+    tradeBarsChart.update('none');
+    return;
+  }
+  tradeBarsChart.data.labels = resolved.map((t, i) => '#' + (i + 1));
+  tradeBarsChart.data.datasets[0].data = resolved.map(t => +t.pnl_dollars.toFixed(2));
+  tradeBarsChart.data.datasets[0].backgroundColor = resolved.map(t => t.outcome === 'win' ? CC.win : CC.loss);
+  tradeBarsChart.update('none');
+}
+
+function updateScoreOutcomeChart(tradeOutcomes) {
+  if (!scoreOutcomeChart) return;
+  const wins = tradeOutcomes.filter(t => t.outcome === 'win');
+  const losses = tradeOutcomes.filter(t => t.outcome === 'loss');
+  const pending = tradeOutcomes.filter(t => t.outcome === 'pending');
+  scoreOutcomeChart.data.datasets[0].data = wins.map(t => ({ x: t.score, y: +t.pnl_dollars.toFixed(2) }));
+  scoreOutcomeChart.data.datasets[1].data = losses.map(t => ({ x: t.score, y: +t.pnl_dollars.toFixed(2) }));
+  scoreOutcomeChart.data.datasets[2].data = pending.map(t => ({ x: t.score, y: 0 }));
+  scoreOutcomeChart.update('none');
+}
+
+function updateAnalyticsCards(a) {
+  // Profit Factor
+  const pf = a.profit_factor;
+  $('stat-profit-factor').textContent = pf > 0 ? pf.toFixed(2) : '-';
+  $('stat-profit-factor').className = 'metric-value ' + (pf > 1 ? 'text-positive' : pf > 0 ? 'text-negative' : 'text-neutral');
+  $('stat-pf-sub').textContent = 'Win $' + a.total_profit_dollars.toFixed(2) + ' / Loss $' + a.total_loss_dollars.toFixed(2);
+
+  // ROI
+  const roi = a.roi_pct;
+  $('stat-roi').textContent = roi !== 0 ? (roi > 0 ? '+' : '') + roi.toFixed(1) + '%' : '-';
+  $('stat-roi').className = 'metric-value ' + (roi > 0 ? 'text-positive' : roi < 0 ? 'text-negative' : 'text-neutral');
+
+  // Fees
+  $('stat-fees').textContent = '$' + a.total_fees_reported.toFixed(2);
+  $('stat-fees-sub').textContent = 'Est $' + a.total_fees_estimated.toFixed(2) + ' / Reported $' + a.total_fees_reported.toFixed(2);
+
+  // Max Drawdown
+  const dd = a.max_drawdown_cents / 100;
+  $('stat-drawdown').textContent = dd > 0 ? '-$' + dd.toFixed(2) : '$0.00';
+  $('stat-drawdown').className = 'metric-value ' + (dd > 0 ? 'text-negative' : 'text-neutral');
+  $('stat-drawdown-sub').textContent = a.max_drawdown_pct.toFixed(1) + '% from peak';
+
+  // Summary row
+  $('stat-avg-size').textContent = a.avg_trade_size_dollars > 0 ? '$' + a.avg_trade_size_dollars.toFixed(2) : '-';
+  $('stat-avg-win').textContent = a.avg_win_dollars > 0 ? '+$' + a.avg_win_dollars.toFixed(2) : '-';
+  $('stat-avg-loss').textContent = a.avg_loss_dollars > 0 ? '-$' + a.avg_loss_dollars.toFixed(2) : '-';
+  $('stat-best-trade').textContent = a.largest_win_dollars > 0 ? '+$' + a.largest_win_dollars.toFixed(2) : '-';
+  $('stat-worst-trade').textContent = a.largest_loss_dollars > 0 ? '-$' + a.largest_loss_dollars.toFixed(2) : '-';
+
+  const exp = a.expectancy_dollars;
+  $('stat-expectancy').textContent = exp !== 0 ? (exp > 0 ? '+' : '') + '$' + exp.toFixed(4) : '-';
+  $('stat-expectancy').className = 'metric-value small ' + (exp > 0 ? 'text-positive' : exp < 0 ? 'text-negative' : 'text-neutral');
+  updateCalibrationTable(a.bucket_calibration || []);
+}
+
+function updateCalibrationTable(buckets) {
+  const body = $('calibration-body');
+  const rows = Array.isArray(buckets) ? buckets : [];
+  $('calibration-count').textContent = rows.length + ' bucket' + (rows.length === 1 ? '' : 's');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="6" class="empty">No resolved outcomes yet</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.slice(0, 18).map(b => {
+    const wr = Number(b.win_rate_pct || 0);
+    const perContract = Number(b.avg_pnl_per_contract_cents || 0);
+    const totalPnl = Number(b.total_pnl_dollars || 0);
+    return '<tr>' +
+      '<td class="mono">' + escapeHtml((b.archetype || '-') + ' [' + (b.score_bucket ?? '-') + '+]') + '</td>' +
+      '<td class="mono">' + escapeHtml(String(b.resolved_trades ?? 0)) + '</td>' +
+      '<td class="mono">' + wr.toFixed(1) + '%</td>' +
+      '<td class="mono">' + (perContract >= 0 ? '+' : '') + perContract.toFixed(2) + 'c</td>' +
+      '<td class="mono">' + Number(b.avg_score || 0).toFixed(1) + '</td>' +
+      '<td class="mono">' + (totalPnl >= 0 ? '+' : '-') + '$' + Math.abs(totalPnl).toFixed(2) + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+async function updateCharts() {
+  const [history, analytics] = await Promise.all([
+    fetchJSON('/api/history'),
+    fetchJSON('/api/analytics'),
+  ]);
+
+  if (history) {
+    updatePnlChart(history.balance_history);
+    updateWinLossChart(history.trade_outcomes);
+    updateTradePnlChart(history.trade_outcomes);
+    updateTradeResultsChart(history.trade_outcomes);
+    updateScoreOutcomeChart(history.trade_outcomes);
+    $('chart-points').textContent = history.balance_history.length + ' data points';
+  }
+
+  if (analytics) {
+    updateAnalyticsCards(analytics);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// STATUS + TABLES + LOGS (existing logic preserved)
+// ══════════════════════════════════════════════════════════════════════════
+
+async function updateStatus() {
+  const s = await fetchJSON('/api/status');
+  if (!s) return;
+
+  const running = !!s.running;
+  const paused = !!s.paused;
+  lastStatus = { running, paused };
+  isRunning = running && !paused;
+
+  $('btn-start').disabled = running;
+  $('btn-pause').disabled = !running || paused;
+  $('btn-resume').disabled = running && !paused;
+  $('btn-resume').textContent = paused ? 'Resume' : 'Refresh';
+  $('btn-reset').disabled = running && !paused;
+  $('account-select').disabled = running;
+
+  const dot = $('status-dot');
+  const text = $('status-text');
+  if (running && !paused) {
+    dot.className = 'chip-dot active';
+    text.textContent = 'Running';
+    $('runtime-mode').textContent = 'Running';
+  } else if (paused) {
+    dot.className = 'chip-dot idle';
+    text.textContent = 'Paused (Monitoring)';
+    $('runtime-mode').textContent = 'Paused (Monitoring)';
+  } else if (s.account_name) {
+    dot.className = 'chip-dot idle';
+    text.textContent = 'Idle';
+    $('runtime-mode').textContent = 'Idle';
+  } else {
+    dot.className = 'chip-dot';
+    text.textContent = 'Offline';
+    $('runtime-mode').textContent = 'Offline';
+  }
+
+  $('stat-balance').textContent = fmtCents(s.current_balance);
+  $('stat-balance-sub').textContent = s.account_name
+    ? 'Starting: ' + fmtCents(s.starting_balance)
+    : 'Not connected';
+
+  $('stat-pnl').textContent = fmtPnl(s.pnl);
+  $('stat-pnl').className = 'metric-value ' + pnlClass(s.pnl);
+  const roiPct = Number(s.roi_pct) || 0;
+  const reportedFees = Number(s.total_reported_fees) || 0;
+  if (roiPct !== 0) {
+    $('stat-pnl-sub').textContent = 'ROI: ' + (roiPct > 0 ? '+' : '') + roiPct.toFixed(1) + '% | fees $' + reportedFees.toFixed(2);
+  } else {
+    const estFees = Number(s.total_estimated_fees) || 0;
+    $('stat-pnl-sub').textContent = 'Since session start | fees est $' + estFees.toFixed(2) + ', reported $' + reportedFees.toFixed(2);
+  }
+
+  $('stat-bets').textContent = String(s.total_bets || 0);
+  $('stat-cycle-sub').textContent = s.last_cycle
+    ? 'Last cycle: ' + formatClock(s.last_cycle)
+    : 'No cycles yet';
+
+  const wins = Number(s.wins) || 0;
+  const losses = Number(s.losses) || 0;
+  const total = wins + losses;
+  if (total > 0) {
+    const rate = Math.round((wins / total) * 100);
+    $('stat-winrate').textContent = rate + '%';
+    $('stat-winrate').className = 'metric-value ' + (rate >= 50 ? 'text-positive' : 'text-negative');
+  } else {
+    $('stat-winrate').textContent = '-';
+    $('stat-winrate').className = 'metric-value text-neutral';
+  }
+  $('stat-wl-sub').textContent = wins + 'W / ' + losses + 'L';
+
+  $('stat-account').textContent = s.account_name || '-';
+  $('stat-env-sub').textContent = paused
+    ? 'Connected, paused: monitoring only'
+    : s.running
+    ? 'Connected and scanning 15m crypto'
+    : s.account_name
+      ? 'Connected, idle'
+      : 'Select account and start';
+}
+
+function updateOpportunityInsights(opps) {
+  const total = opps.length;
+  $('stat-open-opps').textContent = String(total);
+
+  if (!total) {
+    $('stat-open-opps-sub').textContent = 'Waiting for cycle';
+    $('insight-best-score').textContent = '-';
+    $('insight-avg-score').textContent = '-';
+    $('insight-high-confidence').textContent = '0';
+    $('insight-near-expiry').textContent = '0';
+    $('insight-yes-no').textContent = '0 / 0';
+    return;
+  }
+
+  const best = opps[0];
+  const avg = Math.round(opps.reduce((sum, o) => sum + (Number(o.score) || 0), 0) / total);
+  const highConfidence = opps.filter(o => (Number(o.score) || 0) >= 85).length;
+  const nearExpiry = opps.filter(o => (Number(o.minutes_left) || 0) <= 5).length;
+  const yesCount = opps.filter(o => o.side === 'yes').length;
+  const noCount = opps.filter(o => o.side === 'no').length;
+
+  $('stat-open-opps-sub').textContent = yesCount + ' YES / ' + noCount + ' NO';
+  $('insight-best-score').textContent = String(best.score ?? '-');
+  $('insight-avg-score').textContent = String(avg);
+  $('insight-high-confidence').textContent = String(highConfidence);
+  $('insight-near-expiry').textContent = String(nearExpiry);
+  $('insight-yes-no').textContent = yesCount + ' / ' + noCount;
+}
+
+async function updateCryptoBoard() {
+  const payload = await fetchJSON('/api/crypto15m');
+  if (!payload) return;
+
+  const cards = Array.isArray(payload.cards) ? payload.cards : [];
+  const grid = $('crypto-card-grid');
+  if (!cards.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column: 1 / -1;">Waiting for 15 minute crypto snapshot</div>';
+    return;
+  }
+
+  grid.innerHTML = cards.map(card => {
+    const status = cryptoCardStatusClass(card.status);
+    const upPrice = Number(card.up_price_cents);
+    const downPrice = Number(card.down_price_cents);
+    const upPct = Number.isFinite(upPrice) ? upPrice : 0;
+    const downPct = Number.isFinite(downPrice) ? downPrice : 0;
+    const note = card.status_label || 'Watching for qualified setup';
+    const resultsHtml = renderResultChips(card.recent_results);
+
+    return '<article class="crypto-card ' + status + '">' +
+      '<div class="crypto-card-top">' +
+        '<div style="display:flex; gap:12px; min-width:0;">' +
+          '<div class="crypto-symbol">' + escapeHtml(card.symbol || '?') + '</div>' +
+          '<div>' +
+            '<h3 class="crypto-card-title">' + escapeHtml(card.symbol || 'Crypto') + '</h3>' +
+            '<p class="crypto-card-sub">' + escapeHtml(card.title || 'Up or Down - 15 minutes') + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="crypto-status ' + status + '">' + escapeHtml(status) + '</div>' +
+      '</div>' +
+      '<div class="market-ladder">' +
+        '<div class="market-row">' +
+          '<div class="market-side">Up</div>' +
+          '<div class="market-bar up"><span style="width:' + Math.max(0, Math.min(100, upPct)) + '%"></span></div>' +
+          '<div class="market-multiple">' + (card.up_return_multiple ? card.up_return_multiple.toFixed(2) + 'x' : '-') + '</div>' +
+          '<div class="market-pill">' + (Number.isFinite(upPrice) ? upPct + '%' : '--') + '</div>' +
+        '</div>' +
+        '<div class="market-row">' +
+          '<div class="market-side">Down</div>' +
+          '<div class="market-bar down"><span style="width:' + Math.max(0, Math.min(100, downPct)) + '%"></span></div>' +
+          '<div class="market-multiple">' + (card.down_return_multiple ? card.down_return_multiple.toFixed(2) + 'x' : '-') + '</div>' +
+          '<div class="market-pill down">' + (Number.isFinite(downPrice) ? downPct + '%' : '--') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="crypto-card-meta">' +
+        '<span>' + fmtVolumeCompact(card.volume) + '</span>' +
+        '<span>Closes ' + escapeHtml(card.close_label || '-') + '</span>' +
+      '</div>' +
+      '<div class="crypto-card-note">' + escapeHtml(note) + '</div>' +
+      '<div class="result-strip">' + resultsHtml + '</div>' +
+    '</article>';
+  }).join('');
+}
+
+async function updateOpportunities() {
+  const opps = await fetchJSON('/api/opportunities');
+  if (!opps) return;
+
+  $('opp-count').textContent = opps.length + ' found';
+  $('opps-table-count').textContent = Math.min(opps.length, 18) + ' rows';
+
+  updateOpportunityInsights(opps);
+
+  const body = $('opp-body');
+  if (!opps.length) {
+    body.innerHTML = '<tr><td colspan="7" class="empty">Waiting for 15 minute crypto scan</td></tr>';
+    return;
+  }
+
+  body.innerHTML = opps.slice(0, 18).map(o => {
+    const score = Number(o.score) || 0;
+    const fillClass = scoreClass(score);
+    const spreadText = o.spread_cents == null ? 'N/A' : (o.spread_cents + 'c');
+    const signal = 'T' + (o.time_score ?? 0) + ' P' + (o.price_score ?? 0) + ' S' + (o.spread_score ?? 0) + ' C' + (o.crypto_bonus ?? 0);
+
+    return '<tr>' +
+      '<td>' +
+        '<div class="score-wrap">' +
+          '<span class="score-pill">' + score + '</span>' +
+          '<div class="score-meter"><div class="score-fill ' + fillClass + '" style="width:' + Math.min(100, Math.max(0, score)) + '%"></div></div>' +
+        '</div>' +
+      '</td>' +
+      '<td>' + sideBadge(o.side) + '</td>' +
+      '<td title="' + escapeHtml(o.title || '') + '">' + escapeHtml(truncate(o.title || o.ticker || '', 40)) + '</td>' +
+      '<td class="mono">' + (o.price_cents ?? '-') + 'c</td>' +
+      '<td class="mono">' + (o.minutes_left ?? '-') + 'm</td>' +
+      '<td class="mono">' + spreadText + '</td>' +
+      '<td class="mono">' + signal + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+async function updateTrades() {
+  const trades = await fetchJSON('/api/trades');
+  if (!trades) return;
+
+  $('trades-count').textContent = trades.length + ' trade' + (trades.length === 1 ? '' : 's');
+  $('insight-orders-count').textContent = String(trades.length);
+
+  const body = $('trades-body');
+  if (!trades.length) {
+    body.innerHTML = '<tr><td colspan="8" class="empty">No trades placed yet</td></tr>';
+    $('stat-exposure').textContent = '$0.00';
+    $('stat-exposure-sub').textContent = 'No active exposure';
+    return;
+  }
+
+  const deployed = trades.reduce((sum, t) => sum + (Number(t.cost) || 0), 0);
+  const upsideNet = trades.reduce((sum, t) => sum + (Number(t.potential_profit_net ?? t.potential_profit) || 0), 0);
+  const resting = trades.filter(t => String(t.status || '').toLowerCase() === 'resting').length;
+  const filled = trades.filter(t => {
+    const st = String(t.status || '').toLowerCase();
+    return st === 'filled' || st === 'executed';
+  }).length;
+
+  $('stat-exposure').textContent = fmtDollars(deployed);
+  $('stat-exposure-sub').textContent = 'Upside $' + upsideNet.toFixed(2) + ' | ' + filled + ' filled, ' + resting + ' resting';
+
+  body.innerHTML = trades.slice(0, 25).map(t => {
+    const sizeText = (t.count ?? '-') + ' x ' + (t.price_cents ?? '-') + 'c';
+    const netUpside = t.potential_profit_net ?? t.potential_profit;
+    const feeShown = t.reported_fee && t.reported_fee > 0 ? t.reported_fee : (t.estimated_fee || 0);
+    return '<tr>' +
+      '<td class="mono">' + escapeHtml(t.time || '-') + '</td>' +
+      '<td>' + sideBadge(t.side) + '</td>' +
+      '<td title="' + escapeHtml(t.title || '') + '">' + escapeHtml(truncate(t.title || t.ticker || '', 34)) + '</td>' +
+      '<td class="mono">' + escapeHtml(sizeText) + '</td>' +
+      '<td class="mono">' + fmtDollars(t.cost) + '</td>' +
+      '<td class="mono">' + fmtDollars(netUpside) + '</td>' +
+      '<td class="mono">' + fmtDollars(feeShown) + '</td>' +
+      '<td>' + statusBadge(t.status) + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+async function updateLogs() {
+  const lines = await fetchJSON('/api/logs');
+  if (!lines) return;
+
+  $('log-count').textContent = lines.length + ' entries';
+  const box = $('log-box');
+  const wasAtBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 24;
+
+  if (!lines.length) {
+    box.innerHTML = '<div class="empty">No logs yet</div>';
+    return;
+  }
+
+  box.innerHTML = lines.map(l => {
+    const level = String((l.level || 'INFO')).toUpperCase();
+    let cls = 'info';
+    if (level === 'ERROR') cls = 'error';
+    else if (level === 'WARNING') cls = 'warning';
+
+    const msg = String(l.message || '');
+    const highlight = msg.includes('BETTING') || msg.includes('Order placed');
+
+    return '<div class="log-line ' + cls + (highlight ? ' highlight' : '') + '">' +
+      '<span class="ts">' + escapeHtml(l.time || '') + '</span>' +
+      '<span class="lvl">' + escapeHtml(level) + '</span>' +
+      '<span class="msg">' + escapeHtml(msg) + '</span>' +
+    '</div>';
+  }).join('');
+
+  if (wasAtBottom) box.scrollTop = box.scrollHeight;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// BOT CONTROLS
+// ══════════════════════════════════════════════════════════════════════════
+
+async function startBot() {
+  const btn = $('btn-start');
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.textContent = 'Starting...';
+
+  const res = await postJSON('/api/start', { account: $('account-select').value });
+  if (res && res.ok) {
+    await poll();
+  } else {
+    alert((res && res.error) || 'Failed to start bot');
+    btn.disabled = false;
+  }
+
+  btn.textContent = original;
+}
+
+async function pauseBot() {
+  const btn = $('btn-pause');
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.textContent = 'Pausing...';
+
+  const res = await postJSON('/api/pause', {});
+  if (res && !res.ok) {
+    alert(res.error || 'Failed to pause bot');
+  }
+  await poll();
+  btn.textContent = original;
+}
+
+async function resumeBot() {
+  const btn = $('btn-resume');
+  btn.disabled = true;
+  const original = btn.textContent;
+  const doResume = !!lastStatus.paused;
+  btn.textContent = doResume ? 'Resuming...' : 'Refreshing...';
+
+  const res = await postJSON(
+    doResume ? '/api/resume' : '/api/sync',
+    doResume ? {} : { account: $('account-select').value },
+  );
+  if (res && !res.ok) {
+    alert(res.error || (doResume ? 'Failed to resume bot' : 'Failed to refresh data'));
+  }
+  await poll();
+  btn.textContent = original;
+}
+
+async function resetBot() {
+  if (!confirm('Are you sure you want to fully reset?\n\nThis will:\n- Stop the bot\n- Wipe all trade history\n- Clear all calibration data\n- Reset all counters and charts\n\nThis cannot be undone.')) {
+    return;
+  }
+  if (!confirm('This is permanent. Really reset everything?')) {
+    return;
+  }
+  const btn = $('btn-reset');
+  btn.disabled = true;
+  btn.textContent = 'Resetting...';
+
+  const res = await postJSON('/api/reset', { confirm: true });
+  if (res && res.ok) {
+    await poll();
+  } else {
+    alert((res && res.error) || 'Failed to reset');
+  }
+  btn.disabled = false;
+  btn.textContent = 'Full Reset';
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// POLLING
+// ══════════════════════════════════════════════════════════════════════════
+
+async function poll() {
+  await Promise.all([
+    updateStatus(),
+    updateCryptoBoard(),
+    updateOpportunities(),
+    updateTrades(),
+    updateLogs(),
+    updateCharts(),
+  ]);
+
+  lastPollTs = Date.now();
+  updateRefreshMeta();
+}
+
+initCharts();
+poll();
+setInterval(poll, POLL_MS);
+setInterval(updateRefreshMeta, 1000);
+</script>
+</body>
+</html>
